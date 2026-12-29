@@ -74,9 +74,16 @@ struct TodayGoalsCard: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                 Spacer()
+                #if os(macOS)
+                // The shared renderer uses iPhone point sizes; here it sits on a
+                // line of Mac text.
+                MacRollingText(DurationText.compact(goal.worked), value: goal.worked, size: 13, weight: .semibold,
+                               design: palette.fontDesign)
+                #else
                 RollingNumberText(DurationText.compact(goal.worked), value: goal.worked,
                                   font: .subheadline.weight(.bold))
                     .foregroundStyle(.primary)
+                #endif
                 Text("/ \(DurationText.compact(goal.target))")
                     .font(.caption)
                     .monospacedDigit()
@@ -90,10 +97,16 @@ struct TodayGoalsCard: View {
                 }
             }
             .frame(height: 6)
-            RollingNumberText(goal.isReached ? String(localized: "Goal reached", bundle: .app) : String(localized: "\(DurationText.compact(goal.remaining)) to go", bundle: .app),
-                              value: goal.remaining, font: .caption,
+            let note = goal.isReached ? String(localized: "Goal reached", bundle: .app)
+                : String(localized: "\(DurationText.compact(goal.remaining)) to go", bundle: .app)
+            #if os(macOS)
+            MacRollingText(note, value: goal.remaining, size: 10, design: palette.fontDesign,
+                           color: goal.isReached ? palette.accent : .secondary)
+            #else
+            RollingNumberText(note, value: goal.remaining, font: .caption,
                               foregroundColor: goal.isReached ? palette.accent : .secondary)
                 .foregroundStyle(goal.isReached ? palette.accent : .secondary)
+            #endif
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Text(title)) goal")

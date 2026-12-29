@@ -8,8 +8,16 @@ struct TodayPaceSummary: View {
     @AppStorage(MonthlyWorkPlan.workdaysKey) private var workdays = 0
     @Environment(\.palette) private var palette
 
+    private var snapshot: InsightsSnapshot? {
+        #if DEBUG && os(macOS)
+        MacReviewFixture.snapshot ?? celebrations.snapshot
+        #else
+        celebrations.snapshot
+        #endif
+    }
+
     var body: some View {
-        if let snapshot = celebrations.snapshot, monthly > 0 {
+        if let snapshot, monthly > 0 {
             let plan = MonthlyWorkPlan(daily: snapshot.daily, monthlyGoalHours: monthly,
                 dailyGoalHours: daily, workdaysPerWeek: workdays, now: celebrations.snapshotDate)
             VStack(alignment: .leading, spacing: 8) {
@@ -19,7 +27,7 @@ struct TodayPaceSummary: View {
                     Text("\(DurationText.compact(plan.monthWorked)) / \(DurationText.compact(plan.target))")
                         .font(.caption).monospacedDigit()
                 }
-                ProgressView(value: plan.fraction).tint(palette.accent)
+                ProgressView(value: plan.fraction).accentBar(palette.accent)
                 if plan.reached {
                     Label("Monthly goal complete.", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(palette.accent)

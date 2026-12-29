@@ -34,22 +34,32 @@ struct HistoryView: View {
         NavigationStack {
             sessionList {
                 Section {
-                    Picker("Period", selection: $range) {
-                        ForEach(EarningsRange.allCases) { Text($0.title).tag($0) }
+                    #if os(macOS)
+                    HStack(spacing: 12) {
+                        rangePicker.fixedSize()
+                        Spacer(minLength: 0)
+                        periodHeader(period)
+                            .fixedSize()
+                            .hapticFeedback(.selection, trigger: pageAnchor)
                     }
-                    .pickerStyle(.segmented).labelsHidden()
-                    .hapticFeedback(.selection, trigger: range)
+                    #else
+                    rangePicker
                     periodHeader(period)
                         // Sayfa degisimi elle yapilir; kaydirma ya da ok ayni tiki verir.
                         .hapticFeedback(.selection, trigger: pageAnchor)
+                    #endif
                     EarningsChartView(snapshot: snapshot, months: history.months, range: range, currencyCode: store.currencyCode,
                         hasAnySessions: !store.sessions.isEmpty, showTRY: $showTRY,
                         onPage: { page($0, period: period) })
+                        #if os(macOS)
+                        .padding(16).card(palette)
+                        #endif
                     if let performance = history.performance {
                         #if os(macOS)
                         MonthPerformanceView(performance: performance,
                             interval: period.interval, currencyCode: store.currencyCode, showTRY: converting,
                             onPage: { page($0, period: period) })
+                            .padding(16).card(palette)
                         #else
                         MonthPerformanceView(performance: performance,
                             interval: period.interval, currencyCode: store.currencyCode, showTRY: converting)
@@ -62,7 +72,9 @@ struct HistoryView: View {
                 }
                 #if os(macOS)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                .listRowInsets(EdgeInsets(top: 7, leading: 0, bottom: 7, trailing: 0))
+                .listRowSeparator(.hidden)
+                .listSectionSeparator(.hidden)
                 #else
                 .listRowBackground(palette.surface)
                 #endif
@@ -74,6 +86,8 @@ struct HistoryView: View {
                             if expandedDays.contains(group.day) {
                                 ForEach(group.sessions) { session in
                                     macSessionRow(session, snapshot: snapshot, converting: converting, conflicts: conflicts)
+                                        .listRowSeparator(session.id == group.sessions.last?.id ? .hidden : .automatic,
+                                                          edges: .bottom)
                                 }
                             }
                         } header: {
@@ -135,9 +149,8 @@ struct HistoryView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: showTRY)
             #if os(macOS)
             .listStyle(.plain)
-            .contentMargins(.horizontal, 28, for: .scrollContent)
             .contentMargins(.top, 16, for: .scrollContent)
-            .macReadableWidth(840)
+            .modifier(MacCentredList())
             .macTabBarClearance()
             #else
             .insetGroupedList()
@@ -165,7 +178,12 @@ struct HistoryView: View {
             }
         }
         #endif
-        .onAppear { now = .now }
+        .onAppear {
+            now = .now
+            #if DEBUG && os(macOS)
+            if MacReviewFixture.has("--expand-days") { expandedDays = Set(days.prefix(3).map(\.day)) }
+            #endif
+        }
         .onReceive(refresh) { now = $0 }
         .onReceive(store.objectWillChange) { now = .now }
         .sessionSheets($sheet)
@@ -192,6 +210,7 @@ struct HistoryView: View {
                    conflicts: conflicts.contains(session.id),
                    historyAmount: snapshot.sessionAmounts[session.id], historyShowsTRY: converting)
             .tag(session.id)
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
             .modifier(MacHistoryRowHover(accent: palette.accent))
             .onTapGesture(count: 2) { sheet = .edit(session) }
             .contextMenu {
@@ -201,14 +220,20 @@ struct HistoryView: View {
     }
     #endif
 
+    private var rangePicker: some View {
+        Picker("Period", selection: $range) {
+            ForEach(EarningsRange.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        .hapticFeedback(.selection, trigger: range)
+    }
+
     private func periodHeader(_ period: EarningsPeriod) -> some View {
         HStack(spacing: 8) {
             if range != .all {
                 Button { page(-1, period: period) } label: {
                     Image(systemName: "chevron.left")
-                        #if os(macOS)
-                        .frame(width: 16, height: 20)
-                        #else
+                        #if os(iOS)
                         .frame(width: 44, height: 44)
                         #endif
                 }
@@ -218,14 +243,18 @@ struct HistoryView: View {
                 .font(.subheadline.weight(.semibold))
                 .contentTransition(.numericText())
                 .multilineTextAlignment(.center)
+                #if os(macOS)
+                .monospacedDigit()
+                // Steady arrows while paging through months of different lengths.
+                .frame(minWidth: 140)
+                #else
                 .frame(maxWidth: .infinity)
+                #endif
                 .accessibilityAddTraits(.isHeader)
             if range != .all {
                 Button { page(1, period: period) } label: {
                     Image(systemName: "chevron.right")
-                        #if os(macOS)
-                        .frame(width: 16, height: 20)
-                        #else
+                        #if os(iOS)
                         .frame(width: 44, height: 44)
                         #endif
                 }
@@ -234,7 +263,7 @@ struct HistoryView: View {
             }
         }
         #if os(macOS)
-        .buttonStyle(.bordered).controlSize(.small)
+        .buttonStyle(MacIconButtonStyle())
         #else
         .buttonStyle(.borderless)
         #endif

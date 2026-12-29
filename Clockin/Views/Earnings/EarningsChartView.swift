@@ -44,7 +44,7 @@ struct EarningsChartView: View {
             // instead of truncating both columns.
             AdaptiveTotalsStack(stacked: typeSize.isAccessibilitySize) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("PERIOD EARNINGS").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                    Text("PERIOD EARNINGS").font(.caption2.weight(.bold)).tracking(CardLabel.tracking).foregroundStyle(.secondary)
                     Text(money(snapshot.money))
                         .font(.title2.bold()).monospacedDigit()
                         .contentTransition(.numericText())
@@ -63,8 +63,8 @@ struct EarningsChartView: View {
                 }
                 .foregroundStyle(.secondary)
             }
-            AdaptiveTotalsStack(stacked: typeSize.isAccessibilitySize) {
-                Text(range == .sixMonths ? "MONTHLY EARNINGS" : "DAILY EARNINGS").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+            AdaptiveTotalsStack(stacked: typeSize.isAccessibilitySize, alignment: Self.chartTitleAlignment) {
+                Text(range == .sixMonths ? "MONTHLY EARNINGS" : "DAILY EARNINGS").font(.caption2.weight(.bold)).tracking(CardLabel.tracking).foregroundStyle(.secondary)
             } trailing: {
                 if currencyCode == "USD" {
                     Picker("History currency", selection: $showTRY.hapticSelection($selectionFeedback)) {
@@ -72,7 +72,11 @@ struct EarningsChartView: View {
                         Text("TRY").tag(true)
                     }
                     .pickerStyle(.segmented).labelsHidden()
+                    #if os(macOS)
+                    .fixedSize()
+                    #else
                     .frame(width: 130)
+                    #endif
                 } else {
                     Text(currencyCode).font(.caption.bold())
                 }
@@ -80,9 +84,16 @@ struct EarningsChartView: View {
             ZStack {
                 Group {
                     if snapshot.points.isEmpty {
-                        Text(hasAnySessions ? "No work in this period." : "No sessions yet. Clock in or add a past entry.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 100)
+                        VStack(spacing: 10) {
+                            #if os(macOS)
+                            Image(systemName: "chart.bar.xaxis")
+                                .font(.system(size: 26)).foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                            #endif
+                            Text(hasAnySessions ? "No work in this period." : "No sessions yet. Clock in or add a past entry.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                            .frame(maxWidth: .infinity, minHeight: Self.emptyHeight)
                             .overlay {
                                 ChartInteraction(pageable: range != .all, onTap: { _ in }, onPage: onPage)
                                     .accessibilityHidden(true)
@@ -97,6 +108,7 @@ struct EarningsChartView: View {
             .clipped()
             #if os(macOS)
             .modifier(MacPeriodNavigation(enabled: range != .all, onPage: onPage))
+            .modifier(MacChartFocusRing())
             .accessibilityLabel("Earnings chart")
             .accessibilityHint("Use Left and Right arrow keys to change period.")
             #endif
@@ -154,12 +166,23 @@ struct EarningsChartView: View {
     /// Donem ortalamalari. Takvim gunune bolunur, cunku soru "gunde ne kadar"
     /// ve calisilmayan gunler de o sorunun parcasi; calisilan gunlerin
     /// ortalamasi ayrica verilir.
+    #if os(macOS)
+    private static let averageColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
+    private static let chartTitleAlignment = VerticalAlignment.center
+    // As tall as the chart, so paging past an empty period does not move the page.
+    private static let emptyHeight: CGFloat = 190
+    #else
+    private static let averageColumns = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
+    private static let chartTitleAlignment = VerticalAlignment.top
+    private static let emptyHeight: CGFloat = 100
+    #endif
+
     private var averages: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("AVERAGES · \(snapshot.calendarDays) CALENDAR DAYS")
-                .font(.caption2.weight(.bold))
+                .font(.caption2.weight(.bold)).tracking(CardLabel.tracking)
                 .foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            LazyVGrid(columns: Self.averageColumns, spacing: 8) {
                 averageChip("Daily", DurationText.compact(snapshot.dailyAverage), money: money(snapshot.money.divided(by: Double(snapshot.calendarDays))))
                 averageChip("Weekly", DurationText.compact(snapshot.weeklyAverage), money: money(snapshot.money.divided(by: Double(snapshot.calendarDays) / 7)))
                 averageChip("Monthly", DurationText.compact(snapshot.monthlyAverage), money: money(snapshot.money.divided(by: Double(snapshot.calendarDays) / 30.44)))
@@ -181,6 +204,11 @@ struct EarningsChartView: View {
             if let money {
                 Text(money).font(.caption).monospacedDigit()
                     .contentTransition(.numericText())
+            } else {
+                #if os(macOS)
+                // Same height as its neighbours in the row.
+                Text(verbatim: " ").font(.caption).accessibilityHidden(true)
+                #endif
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,13 +363,14 @@ struct EarningsChartView: View {
 /// Two columns side by side, or one under the other.
 private struct AdaptiveTotalsStack<Leading: View, Trailing: View>: View {
     let stacked: Bool
+    var alignment: VerticalAlignment = .top
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
     var body: some View {
         if stacked {
             VStack(alignment: .leading, spacing: 8) { leading; trailing }
         } else {
-            HStack(alignment: .top) { leading; Spacer(minLength: 4); trailing }
+            HStack(alignment: alignment) { leading; Spacer(minLength: 4); trailing }
         }
     }
 }

@@ -163,10 +163,12 @@ struct TodayTotalsCard: View {
     private func column(_ title: LocalizedStringKey, duration: TimeInterval, earned: Double) -> some View {
         VStack(alignment: .center, spacing: 5) {
             Text(title).font(.caption2.weight(.bold)).tracking(1).foregroundStyle(.secondary)
-            RollingNumberText(DurationText.compact(duration), value: duration, font: .headline)
+            RollingNumberText(DurationText.compact(duration), value: duration, font: .headline,
+                              foregroundColor: duration > 0 ? .primary : .secondary)
                 .lineLimit(1).minimumScaleFactor(0.7)
             RollingNumberText(earned.money(code: store.currencyCode), value: earned,
-                              font: .subheadline.weight(.semibold), foregroundColor: palette.accent)
+                              font: .subheadline.weight(.semibold),
+                              foregroundColor: earned > 0 ? palette.accent : .secondary)
                 .lineLimit(1).minimumScaleFactor(0.7)
             if store.currencyCode == "USD", let rate = exchangeRates.latestRate {
                 Text((earned * rate).money(code: "TRY"))
@@ -207,8 +209,13 @@ struct TodayExchangeRateStrip: View {
             }
         }
         .font(.caption)
+        #if os(macOS)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        #else
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
+        #endif
         .card(palette)
         .accessibilityElement(children: .combine)
         .accessibilityHint(exchangeRates.errorMessage ?? String(localized: "Latest available USD to TRY rate", bundle: .app))

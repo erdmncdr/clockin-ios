@@ -1,0 +1,107 @@
+#if DEBUG
+import SwiftUI
+
+/// Review fixtures for the main window. Everything lives in a throwaway store in
+/// the temporary folder; the stored data and preferences are not read or written.
+///
+/// `--sample-data idle|running|paused|empty` fills the screens with invented sessions.
+/// `--progress-section goals|reports|badges` opens a part of Progress.
+/// `--then-section today|history|progress` moves there two seconds after launch, as a click would.
+/// `--panel-window` shows the menu bar panel in a plain window, on the sample data.
+/// `--expand-days` opens History's days. `--scroll-bottom` starts at the end of a page.
+@MainActor
+enum MacReviewFixture {
+    static func value(_ flag: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: flag), args.indices.contains(index + 1) else { return nil }
+        return args[index + 1]
+    }
+
+    static func has(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
+
+    static let store: ClockStore? = value("--sample-data").map { makeStore($0) }
+
+    static let snapshot: InsightsSnapshot? = store.map {
+        InsightsSnapshot(store: $0, now: .now,
+                         dailyGoal: UserDefaults.standard.double(forKey: "Clockin.GoalDailyHours"),
+                         monthlyGoal: UserDefaults.standard.double(forKey: "Clockin.GoalMonthlyHours"))
+    }
+
+    private static var panelWindow: NSWindow?
+
+    static func runAfterLaunch() {
+        if let name = value("--then-section") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                switch name {
+                case "history": MacNavigation.shared.section = .history
+                case "progress": MacNavigation.shared.section = .progress
+                default: MacNavigation.shared.section = .today
+                }
+            }
+        }
+        guard has("--panel-window"), panelWindow == nil else { return }
+        let panel = MenuBarPanelView(actions: MenuBarPanelActions(openApp: {}, close: {}, checkForUpdates: {}, quit: {}),
+                                     previewSolidBackground: true)
+            .environmentObject(store ?? SharedStore.clock)
+            .environmentObject(SharedStore.exchangeRates)
+            .environmentObject(FocusRadioController.shared)
+            .environmentObject(UpdateChecker.shared)
+        let window = NSWindow(contentRect: NSRect(x: 40, y: 300, width: 320, height: 320),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.contentView = NSHostingView(rootView: panel)
+        window.orderFrontRegardless()
+        panelWindow = window
+    }
+
+    private static func makeStore(_ state: String) -> ClockStore {
+        let calendar = Calendar.current
+        let now = Date.now
+        let today = calendar.startOfDay(for: now)
+        var data = ClockinData()
+        data.hourlyRate = 25
+        if state != "empty" {
+            for back in 0..<75 {
+                guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
+                let weekday = calendar.component(.weekday, from: day)
+                guard weekday != 1, weekday != 7 || back % 3 == 0 else { continue }
+                let first = day.addingTimeInterval(9 * 3600 + Double(back * 7 % 40) * 60)
+                add(first, hours: 2.5 + Double(back * 13 % 9) / 6, imported: back % 4 == 1, to: &data, before: now)
+                add(first.addingTimeInterval(5 * 3600), hours: 2 + Double(back * 5 % 11) / 5,
+                    imported: false, to: &data, before: now)
+            }
+        }
+        if state == "running" || state == "paused" {
+            let start = now.addingTimeInterval(-6_137)
+            data.running = RunningSession(start: start, accumulated: state == "paused" ? 5_400 : 0,
+                                          resumedAt: state == "paused" ? nil : start, note: "")
+        }
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "clockin-review-\(ProcessInfo.processInfo.processIdentifier)", directoryHint: .isDirectory)
+        let file = folder.appending(path: "clockin.json")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(data).write(to: file)
+        return ClockStore(fileURL: file)
+    }
+
+    private static func add(_ start: Date, hours: Double, imported: Bool, to data: inout ClockinData, before now: Date) {
+        let end = start.addingTimeInterval(hours * 3600)
+        guard end < now else { return }
+        data.sessions.append(WorkSession(id: UUID(), start: start, end: end, duration: hours * 3600,
+                                         note: "", hourlyRate: 25, source: imported ? "Timecard" : "Clockin"))
+    }
+}
+
+/// Puts the sample store under the main window's screens.
+struct MacReviewData: ViewModifier {
+    @EnvironmentObject private var store: ClockStore
+
+    func body(content: Content) -> some View {
+        content
+            .environmentObject(MacReviewFixture.store ?? store)
+            .defaultScrollAnchor(MacReviewFixture.has("--scroll-bottom") ? .bottom : nil)
+    }
+}
+#endif

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MacTabBar: View {
     static let height: CGFloat = 64
-    static let clearance: CGFloat = height + 16
+    static let clearance: CGFloat = height + 28
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selection: MacSection?

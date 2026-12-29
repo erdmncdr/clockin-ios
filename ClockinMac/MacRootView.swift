@@ -33,12 +33,17 @@ struct MacRootView: View {
 
     var body: some View {
         detail
+            #if DEBUG
+            .modifier(MacReviewData())
+            #endif
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {
                 if navigation.section != .settings {
                     MacTabBar(selection: $navigation.section)
                         .padding(.horizontal, 12)
                         .padding(.bottom, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(alignment: .bottom) { MacTabBarFade() }
                 }
             }
         .allowsHitTesting(!showsCelebration && !celebrationFading)
@@ -98,6 +103,13 @@ struct MacRootView: View {
         }
         // Review fixture: `--level-share-sheet` opens the level-up share sheet for level 75.
         .onAppear {
+            // Review fixture: `--progress-section goals|reports|badges`.
+            switch MacReviewFixture.value("--progress-section") {
+            case "reports": progressSection = .reports
+            case "badges": progressSection = .badges
+            default: break
+            }
+            MacReviewFixture.runAfterLaunch()
             guard ProcessInfo.processInfo.arguments.contains("--level-share-sheet") else { return }
             celebrationShare = LevelShareSnapshot(level: 75, hours: 370, xp: 37_180, streak: 9, date: .now, companion: true)
         }
@@ -149,11 +161,13 @@ struct MacRootView: View {
                 progressSection = .badges
                 navigation.section = .progress
             })
+            .modifier(MacCentredScrollContent())
         case .history:
             HistoryView()
         case .progress:
             ProgressHubView(section: $progressSection, openGoalEditor: $goalEditorRequest)
                 .environment(\.clockinContentActive, contentActive)
+                .modifier(MacCentredScrollContent())
         case .settings:
             SettingsView()
         }

@@ -11,6 +11,12 @@ struct InsightsBadgesView: View {
     @State private var reveal = 0.0
 
     private var items: [InsightsBadge] { badges.filter { $0.tier == tier } }
+    // Four to a row on the Mac: seven left a tier's last mission alone on a line.
+    #if os(macOS)
+    private static let tileWidth: CGFloat = 140
+    #else
+    private static let tileWidth: CGFloat = 90
+    #endif
     var body: some View {
         VStack(alignment:.leading,spacing:16) {
             HStack {
@@ -41,7 +47,7 @@ struct InsightsBadgesView: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).macHoverFeedback().accessibilityHint("Opens this mission")
             }
-            LazyVGrid(columns:[GridItem(.adaptive(minimum:90),spacing:8)],spacing:8) {
+            LazyVGrid(columns:[GridItem(.adaptive(minimum:Self.tileWidth),spacing:8)],spacing:8) {
                 ForEach(items) { badge in
                     Button { selectedBadge = badge } label: {
                         VStack(spacing:3) {
@@ -112,7 +118,7 @@ struct InsightsBadgesView: View {
             VStack(alignment:.leading,spacing:7) {
                 Text(tier.title).font(.title2.bold()).foregroundStyle(light ? Color.primary : tier.tint)
                 Text(tier.caption).font(.caption).foregroundStyle(.secondary)
-                ProgressView(value:Double(items.filter(\.unlocked).count),total:Double(max(1,items.count))).tint(tier.tint)
+                ProgressView(value:Double(items.filter(\.unlocked).count),total:Double(max(1,items.count))).accentBar(tier.tint)
                 Text("\(items.filter(\.unlocked).count) of \(items.count) earned")
                     .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
             }
