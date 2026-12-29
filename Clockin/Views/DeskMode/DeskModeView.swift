@@ -26,7 +26,7 @@ struct DeskModeView: View {
 
             timerBlock(elapsed: elapsed, earned: earned, day: store.runningDayIfNotToday(at: now))
                 #if os(macOS)
-                .modifier(MacDeskTimerPanel())
+                .modifier(MacDeskTimerPanel(fill: panelFill))
                 #endif
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Bugun ve kontroller ayni alt satirda, dugmelerin ortasina hizali.
@@ -34,14 +34,16 @@ struct DeskModeView: View {
                     HStack(alignment: .center) {
                         todaySummary(duration: todayDuration, earnings: todayEarnings)
                             #if os(macOS)
-                            .padding(12)
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            // Iki alt panel ayni yukseklikte ve ayni bicimde.
+                            .padding(.horizontal, 22)
+                            .frame(height: 56)
+                            .background(panelFill, in: Capsule())
                             #endif
                         Spacer(minLength: 16)
                         controls.buttonPressHaptic(false)
                             #if os(macOS)
-                            .padding(10)
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .padding(8)
+                            .background(panelFill, in: Capsule())
                             #endif
                     }
                 }
@@ -100,6 +102,14 @@ struct DeskModeView: View {
         .hapticFeedback(sessionFeedback)
     }
 
+    #if os(macOS)
+    /// Oda resminin ustunde bulanik zemin; duz sayfada gri lekeye donusuyordu,
+    /// orada diger kartlarin yuzeyi.
+    private var panelFill: AnyShapeStyle {
+        showHome ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(palette.surface)
+    }
+    #endif
+
     private func timerBlock(elapsed: TimeInterval, earned: Double, day: Date?) -> some View {
         let clock = DurationText.clock(elapsed)
         let earnings = earned.money(code: store.currencyCode)
@@ -141,6 +151,13 @@ struct DeskModeView: View {
         .accessibilityLabel(timerAccessibilityLabel(elapsed: elapsed, earned: earned, day: day))
     }
 
+    /// Mac'te ozet oda resminin ustunde durur; ucuncul renk orada okunmuyordu.
+    #if os(macOS)
+    private static let faint = HierarchicalShapeStyle.secondary
+    #else
+    private static let faint = HierarchicalShapeStyle.tertiary
+    #endif
+
     /// Bugunun toplami tek satir; hedef varsa altinda ince bir cizgi.
     private func todaySummary(duration: TimeInterval, earnings: Double) -> some View {
         let goal = GoalProgress(worked: duration, hours: dailyGoalHours)
@@ -149,7 +166,7 @@ struct DeskModeView: View {
                 Text("TODAY")
                     .font(.caption2.weight(.bold))
                     .tracking(1)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Self.faint)
                 RollingNumberText(DurationText.compact(duration), value: duration, font: .caption.weight(.semibold),
                                   foregroundColor: .secondary)
                     .foregroundStyle(.secondary)
@@ -158,7 +175,7 @@ struct DeskModeView: View {
                     .foregroundStyle(palette.accent.opacity(0.8))
                 if let goal {
                     Text("/ \(DurationText.compact(goal.target))")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Self.faint)
                 }
             }
             .font(.caption.weight(.semibold))
@@ -188,14 +205,14 @@ struct DeskModeView: View {
                     running.isPaused ? store.resume() : store.pause()
                     sendSessionFeedback(running.isPaused ? .sessionResumed : .sessionPaused)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SecondaryActionButtonStyle(palette: palette)).fixedSize()
                 Button("Clock out", systemImage: "stop.fill") {
                     if let session = store.clockOut() {
                         sendSessionFeedback(.sessionEnded)
                         onClockOut(session)
                     }
                 }
-                .buttonStyle(.bordered).tint(.red)
+                .buttonStyle(DangerActionButtonStyle()).fixedSize()
                 #else
                 roundButton(systemImage: running.isPaused ? "play.fill" : "pause.fill",
                             label: running.isPaused ? "Resume" : "Pause",
@@ -227,7 +244,7 @@ struct DeskModeView: View {
                     #endif
             }
             #if os(macOS)
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(PrimaryActionButtonStyle(palette: palette)).fixedSize()
             #else
             .buttonStyle(.pressable)
             #endif

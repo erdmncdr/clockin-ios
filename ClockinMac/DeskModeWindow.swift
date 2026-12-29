@@ -112,8 +112,8 @@ struct MacDeskModeContent: View {
                 .timerPersistenceAlert(store: SharedStore.clock)
                 .overlay(alignment: .topTrailing) {
                     Button("Close Desk Mode", systemImage: "xmark") { DeskModeWindowController.shared.close() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.bordered)
+                        .buttonStyle(MacIconButtonStyle())
+                        .background(.regularMaterial, in: Circle())
                         .help("Close Desk Mode")
                         .padding(20)
                 }
