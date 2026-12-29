@@ -165,7 +165,12 @@ struct HistoryView: View {
             }
         }
         #endif
-        .onAppear { now = .now }
+        .onAppear {
+            now = .now
+            #if DEBUG && os(macOS)
+            if MacReviewFixture.has("--expand-days") { expandedDays = Set(days.prefix(3).map(\.day)) }
+            #endif
+        }
         .onReceive(refresh) { now = $0 }
         .onReceive(store.objectWillChange) { now = .now }
         .sessionSheets($sheet)

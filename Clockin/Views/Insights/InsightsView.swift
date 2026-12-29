@@ -9,9 +9,17 @@ struct InsightsView: View {
     @AppStorage("Clockin.GoalMonthlyHours") private var monthlyGoalHours = 0.0
     @State private var shareSnapshot: StatsShareSnapshot?
 
+    private var snapshot: InsightsSnapshot? {
+        #if DEBUG && os(macOS)
+        MacReviewFixture.snapshot ?? celebrations.snapshot
+        #else
+        celebrations.snapshot
+        #endif
+    }
+
     var body: some View {
         Group {
-            if let stats = celebrations.snapshot {
+            if let stats = snapshot {
                 reportsContent(stats, now: celebrations.snapshotDate)
             }
         }
