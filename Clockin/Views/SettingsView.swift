@@ -19,9 +19,9 @@ private enum SettingsSheet: String, Identifiable {
         switch self {
         case .rateSchedule: CGSize(width: 480, height: 400)
         case .backups: CGSize(width: 520, height: 520)
-        case .importTimecards: CGSize(width: 620, height: 640)
         case .guide: CGSize(width: 600, height: 640)
-        case .companion, .liveActivitySetup, .privacyPolicy: CGSize(width: 560, height: 680)
+        // Ice aktarma kendi olcusunu bildirir (macPreferredSheetSize).
+        case .importTimecards, .companion, .liveActivitySetup, .privacyPolicy: CGSize(width: 560, height: 680)
         }
     }
 }

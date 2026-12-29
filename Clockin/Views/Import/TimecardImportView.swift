@@ -125,6 +125,9 @@ struct TimecardImportView: View {
         .fontDesign(palette.fontDesign)
         .preferredColorScheme(palette.colorScheme)
         .hapticFeedback(.destructiveConfirmation, trigger: showsDeleteConfirmation) { _, new in new }
+        // Ayarlar'dan da yeniden ice aktarma uyarisindan da ayni olcude acilir;
+        // onizleme satirlari genislige ihtiyac duyar.
+        .macPreferredSheetSize(width: 620, height: 640)
     }
 
     @ViewBuilder private var sourceSections: some View {
