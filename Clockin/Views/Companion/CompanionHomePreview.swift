@@ -82,6 +82,7 @@ struct CompanionHomePreview: View {
                         }
                         if item.isHomeItem && !purchased {
                             DisclosureGroup("Scene options") { sceneOptions.padding(.top, 12) }
+                                .macDisclosureCard(palette)
                         }
                         // A price the button already shows is not repeated here.
                         if !owned && (item.unlock.price == nil || !canChoose) {
@@ -116,13 +117,21 @@ struct CompanionHomePreview: View {
                         .font(.subheadline).frame(minHeight: 44)
                         .accessibilityIdentifier("companion.item.remove")
                     }
-                }.padding(16).background(palette.background)
+                }
+                #if os(macOS)
+                // On the same margins as the preview above it.
+                .padding(.horizontal, 20).padding(.vertical, 16)
+                #else
+                .padding(16)
+                #endif
+                .background(palette.background)
             }
             .background(palette.background)
             .navigationTitle(item.name).inlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(purchased ? "Close" : "Cancel") { dismiss() } } }
             .alert("Not enough coins", isPresented: $purchaseError) { Button("OK", role: .cancel) {} }
         }
+        .macSheetScrollMargins()
         .tint(palette.accent).fontDesign(palette.fontDesign).preferredColorScheme(palette.colorScheme)
         .onAppear { visible = true }
         #if os(macOS)

@@ -26,7 +26,9 @@ struct RoomEditorView: View {
         guard let room else { return [] }
         return original.furniture.values.sorted().compactMap { id in
             guard let item = WardrobeArt.home.items[id], let image = images[id] else { return nil }
-            return RoomPlacedItem(id:id,name:item.name,slot:item.slot,
+            // The shop's name for it, in the app's language; the art manifest's is English.
+            let name = WardrobeCatalog.items.first { $0.id == id }?.name ?? item.name
+            return RoomPlacedItem(id:id,name:name,slot:item.slot,
                 base:HomeSceneLayout.furnitureRect(item,in:room,imageSize:CGSize(width:image.width,height:image.height),layout:.deskLeft))
         }
     }
@@ -38,6 +40,9 @@ struct RoomEditorView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                #if os(macOS)
+                macEditor
+                #else
                 VStack(alignment:.leading,spacing:16) {
                     // With nothing to place, say so first instead of asking for a drag.
                     let empty = loaded && items.isEmpty
@@ -62,6 +67,7 @@ struct RoomEditorView: View {
                             .frame(minHeight:44).accessibilityIdentifier("room.editor.reset")
                     }
                 }.padding(16)
+                #endif
             }
             .background(palette.background)
             .navigationTitle("Edit room").inlineNavigationTitle()
@@ -78,6 +84,8 @@ struct RoomEditorView: View {
             }
             .interactiveDismissDisabled(changed)
         }
+        .macPreferredSheetSize(width: 860, height: 484)
+        .macSheetScrollMargins()
         .tint(palette.accent).fontDesign(palette.fontDesign).preferredColorScheme(palette.colorScheme)
         .task {
             let ids = original.furniture.values.sorted()
@@ -94,6 +102,49 @@ struct RoomEditorView: View {
             images = decoded; loaded = true; selectedID = items.first?.id
         }
     }
+
+    #if os(macOS)
+    /// The room on the left and its controls beside it, so the whole editor is on
+    /// screen at once; stacked, the room filled the sheet and pushed them below it.
+    private var macEditor: some View {
+        let empty = loaded && items.isEmpty
+        return HStack(alignment:.top,spacing:20) {
+            if let room {
+                RoomEditorCanvas(items:items,room:room,roomID:original.room,layout:original.homeLayout,
+                    arrangement:$draft,selectedID:$selectedID,feedback:$feedback,isDragging:$isDragging) { value in
+                        CompanionHomeView(stateOverride:state(value))
+                            .environment(\.clockinContentActive,false)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius:14))
+                    .accessibilityIdentifier("room.editor.canvas")
+                    .frame(maxWidth:.infinity)
+            }
+            VStack(alignment:.leading,spacing:14) {
+                VStack(alignment:.leading,spacing:4) {
+                    Text(empty ? "No home items yet" : "Drag to arrange").font(.title3.bold())
+                    Text(empty ? "Choose home items in Companion first." : "Wall items stay on the wall. Rugs fit under furniture.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
+                if let room {
+                    if !loaded { ProgressView().controlSize(.small) }
+                    else if !items.isEmpty {
+                        Divider()
+                        controls(room)
+                    }
+                }
+                if !empty {
+                    Button("Reset room",systemImage:"arrow.counterclockwise") {
+                        draft.reset(room:original.room); feedback = nil
+                    }.disabled(isDragging || !loaded)
+                        .accessibilityIdentifier("room.editor.reset")
+                }
+            }
+            .frame(width:236,alignment:.leading)
+        }
+        .padding(16)
+    }
+    #endif
 
     @ViewBuilder private func controls(_ room: WardrobeRoom) -> some View {
         Picker("Item",selection:$selectedID) {
@@ -112,8 +163,16 @@ struct RoomEditorView: View {
                     feedback = RoomPlacement.issue(for:item,items:items,room:room,roomID:original.room,arrangement:next)
                     if feedback == nil { draft = next }
                 } label: {
+                    #if os(macOS)
+                    Label("Reset selected item",systemImage:"arrow.uturn.backward")
+                    #else
                     Image(systemName:"arrow.uturn.backward").frame(width:44,height:44)
-                }.accessibilityLabel("Reset selected item").disabled(isDragging)
+                    #endif
+                }
+                #if os(macOS)
+                .buttonStyle(MacIconButtonStyle()).help("Reset selected item")
+                #endif
+                .accessibilityLabel("Reset selected item").disabled(isDragging)
             }
         }
         Text(feedback ?? String(localized: "Changes stay here until you save.", bundle: .app))
@@ -128,7 +187,17 @@ struct RoomEditorView: View {
                 roomID:original.room,arrangement:draft,layout:original.homeLayout)
             feedback = RoomPlacement.issue(for:item,items:items,room:room,roomID:original.room,arrangement:next)
             if feedback == nil { draft = next }
-        } label: { Image(systemName:symbol).frame(width:44,height:44) }
+        } label: {
+            #if os(macOS)
+            Label(title,systemImage:symbol)
+            #else
+            Image(systemName:symbol).frame(width:44,height:44)
+            #endif
+        }
+        #if os(macOS)
+        // The app's round icon buttons; four bordered squares did not fit beside the room.
+        .buttonStyle(MacIconButtonStyle()).help(title)
+        #endif
         .accessibilityLabel(title).disabled(isDragging)
     }
 }
