@@ -873,7 +873,12 @@ private struct RateChangePrompt: View {
     @EnvironmentObject private var store: ClockStore
     @Environment(\.dismiss) private var dismiss
     let value: Double
+    #if DEBUG
+    /// Review fixture: `--settings-rate-prompt-date` opens the prompt with the date row showing.
+    @State private var pickingDate = ProcessInfo.processInfo.arguments.contains("--settings-rate-prompt-date")
+    #else
     @State private var pickingDate = false
+    #endif
     @State private var day = Date()
     @State private var errorMessage: String?
 
