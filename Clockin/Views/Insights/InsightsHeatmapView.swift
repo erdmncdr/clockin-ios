@@ -23,7 +23,7 @@ struct InsightsHeatmapView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("WORK HEATMAP")
+            SectionTitle("WORK HEATMAP").inCard()
             Picker("Heatmap grouping", selection: $grouping.hapticSelection($selectionFeedback)) {
                 ForEach(InsightsGrouping.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
@@ -122,6 +122,8 @@ struct InsightsHeatmapView: View {
                         }
                         .frame(height: 352)
                         #if os(macOS)
+                        // At rest the first week stands clear of the fade on the left.
+                        .contentMargins(.leading, 12, for: .scrollContent)
                         .modifier(MacPeriodNavigation(capturesScroll: false) { direction in
                             guard let next = calendar.date(byAdding: .day, value: direction, to: selected),
                                   next <= today, next >= (weeks.first ?? today) else { return }

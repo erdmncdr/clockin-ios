@@ -115,7 +115,7 @@ struct GoalsPaceView: View {
 
     private func todaySummary(_ plan: MonthlyWorkPlan, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("TODAY")
+            SectionTitle("TODAY").inCard()
             metric("Worked", DurationText.compact(plan.todayWorked))
             if plan.dailyTarget > 0 {
                 SwiftUI.ProgressView(value: min(1, plan.todayWorked / plan.dailyTarget))
@@ -144,7 +144,7 @@ struct GoalsPaceView: View {
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitle("YOUR PLAN")
+            SectionTitle("YOUR PLAN").inCard()
             // Labelled like the hour rows below; a bare menu read as a stray "Choose".
             HStack {
                 Text("Workdays per week")
@@ -176,7 +176,7 @@ struct GoalsPaceView: View {
 
     private func recommendation(_ plan: MonthlyWorkPlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitle("FROM TODAY")
+            SectionTitle("FROM TODAY").inCard()
             metric("Estimated workdays left", "≈ \(plan.estimatedWorkdaysRemaining)")
             if let required = plan.requiredDaily, !plan.reached {
                 metric("Needed per workday", DurationText.compact(required))
@@ -218,7 +218,7 @@ struct GoalsPaceView: View {
 
     private func forecast(_ plan: MonthlyWorkPlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionTitle("MONTH-END OUTLOOK")
+            SectionTitle("MONTH-END OUTLOOK").inCard()
             if let projected = plan.projectedMonthEnd {
                 metric("At your recent pace", DurationText.compact(projected))
                 if !plan.reached {
@@ -284,7 +284,7 @@ struct GoalsPaceView: View {
 
     private func dailyChart(_ plan: MonthlyWorkPlan) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("DAILY HOURS")
+            SectionTitle("DAILY HOURS").inCard()
             Chart {
                 ForEach(plan.days) { day in
                     BarMark(x: .value("Day", day.date, unit: .day), y: .value("Hours", day.worked / 3600))

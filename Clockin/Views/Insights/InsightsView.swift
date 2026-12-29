@@ -70,7 +70,7 @@ struct InsightsView: View {
 
     private func totalsCard(_ stats: InsightsSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("YOUR RHYTHM")
+            SectionTitle("YOUR RHYTHM").inCard()
             metric("Last 7 days", value: DurationText.compact(stats.recentWeek))
             metric("Previous 7 days", value: DurationText.compact(stats.previousWeek))
             if stats.previousWeek > 0 {
@@ -92,7 +92,7 @@ struct InsightsView: View {
 
     private func reportsCard(_ stats: InsightsSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("REPORTS & RECORDS")
+            SectionTitle("REPORTS & RECORDS").inCard()
             metric("Average completed session", value: DurationText.compact(stats.averageSession))
             metric("Best weekday", value: stats.bestWeekday.map { AppLanguage.calendar.weekdaySymbols[$0 - 1] } ?? String(localized: "No sessions", bundle: .app))
             metric("Best start hour", value: stats.bestStartHour.map { String(format: "%02d:00", $0) } ?? String(localized: "No sessions", bundle: .app))
