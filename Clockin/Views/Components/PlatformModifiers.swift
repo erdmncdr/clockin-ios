@@ -54,6 +54,9 @@ extension View {
             .pickerStyle(.menu)
             .buttonStyle(.bordered)
             .controlSize(.regular)
+            // Ortalanan sayfalarin kaydirma cubugu payi (`MacCentredScrollContent`)
+            // ortamdan sheet'e gecip icerigi saga kaydiriyordu.
+            .contentMargins(.leading, nil, for: .scrollContent)
             .macFittedSheet()
         #else
         self

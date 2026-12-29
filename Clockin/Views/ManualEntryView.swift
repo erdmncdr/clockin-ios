@@ -18,6 +18,10 @@ struct ManualEntryView: View {
     @State private var endTime: Date
     @State private var note: String
     @State private var errorMessage: String?
+    #if os(macOS)
+    /// Cakisan kayitlar sayfa acilirken varsa onlara da yer ayrilir (en cok iki satir).
+    @State private var openingConflicts = 0
+    #endif
 
     /// Mac'te alanlar `onAppear` icinde dolduruluyordu. Sheet'te bu, ilk
     /// karede varsayilan saatlerin gorunup degismesine yol aciyor.
@@ -112,6 +116,11 @@ struct ManualEntryView: View {
                 if editing != nil {
                     Section {
                         Button("Delete entry", role: .destructive) { confirmingDelete = true }
+                            #if os(macOS)
+                            // Mac'te rol tek basina rengi degistirmiyor.
+                            .tint(.red)
+                            .foregroundStyle(.red)
+                            #endif
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -142,7 +151,12 @@ struct ManualEntryView: View {
                 }
             }
         }
-        .macPreferredSheetSize(width: 480, height: editing == nil ? 420 : 490)
+        #if os(macOS)
+        // Bir kez, acilista: saatler degistikce sayfa isaretcinin altinda oynamasin.
+        .onAppear { openingConflicts = min(conflicts.count, 2) }
+        .macPreferredSheetSize(width: 480, height: (editing == nil ? 392 : 440)
+            + (openingConflicts == 0 ? 0 : 96 + CGFloat(openingConflicts) * 53))
+        #endif
     }
 
     private func save() {
