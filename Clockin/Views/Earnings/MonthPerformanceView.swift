@@ -14,7 +14,7 @@ struct MonthPerformanceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(performance.isCurrent ? "THIS MONTH SO FAR" : "MONTH SUMMARY")
-                .font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                .font(.caption2.weight(.bold)).tracking(CardLabel.tracking).foregroundStyle(.secondary)
             metric("Worked", DurationText.compact(performance.duration))
             metric("Earned", money(performance.money))
             if currencyCode == "USD", let converted = performance.money.converted {
@@ -45,7 +45,9 @@ struct MonthPerformanceView: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
+        #if os(iOS)
         .padding(.vertical, 8)
+        #endif
     }
 
     private func money(_ amount: HistoryAmount) -> String {
