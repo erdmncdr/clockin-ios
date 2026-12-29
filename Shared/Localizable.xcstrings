@@ -4012,7 +4012,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resmi kopyala"
+            "value": "Görseli kopyala"
           }
         }
       }
@@ -4078,7 +4078,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resim oluşturulamadı. Lütfen tekrar dene."
+            "value": "Görsel oluşturulamadı. Lütfen tekrar dene."
           }
         }
       }
@@ -4565,6 +4565,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yoğun Veri"
+          }
+        }
+      }
+    },
+    "Data is stored on this Mac and synced with iCloud.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veriler bu Mac’te saklanır ve iCloud ile eşzamanlanır."
+          }
+        }
+      }
+    },
+    "Data is stored on this iPhone and synced with iCloud.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veriler bu iPhone'da saklanır ve iCloud ile eşzamanlanır."
           }
         }
       }
@@ -6724,7 +6744,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resim sayfaları"
+            "value": "Görsel sayfaları"
           }
         }
       }
@@ -11374,7 +11394,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resmi yeniden oluştur"
+            "value": "Görseli yeniden oluştur"
           }
         }
       }
@@ -16220,7 +16240,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu iPhone’da Fotoğraflar erişimi kısıtlı; resim kaydedilemiyor. Bunun yerine paylaşın ya da kopyalayın."
+            "value": "Bu iPhone’da Fotoğraflar erişimi kısıtlı; görsel kaydedilemiyor. Bunun yerine paylaşın ya da kopyalayın."
           }
         }
       }

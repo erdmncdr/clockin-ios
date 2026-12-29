@@ -29,6 +29,7 @@ private enum SettingsSheet: String, Identifiable {
 struct SettingsView: View {
     @EnvironmentObject private var store: ClockStore
     @ObservedObject private var celebrations = CelebrationCenter.shared
+    @ObservedObject private var sync = SyncCoordinator.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @AppStorage("Clockin.Theme") private var themeRaw = ClockinThemeChoice.carbon.rawValue
@@ -456,8 +457,10 @@ struct SettingsView: View {
                     case .menuBar:
                         MacSettingsSection(category: .menuBar)
                     case .notifications:
-                        NudgeSettingsSection()
-                        LongSessionReminderSettingsSection()
+                        // Izin satiri sayfada bir kez; iki bolum de ayni dugmeyi gosteriyordu.
+                        NotificationPermissionSection()
+                        NudgeSettingsSection(showsPermissionRow: false)
+                        LongSessionReminderSettingsSection(showsPermissionRow: false)
                         MacSettingsSection(category: .notifications)
                     case .icloud:
                         SyncSettingsSection(showsHeader: false)
@@ -720,10 +723,19 @@ struct SettingsView: View {
             if let latest = store.latestBackupDate {
                 Text("Last automatic backup \(latest.formatted(.relative(presentation: .named).locale(AppLanguage.formatLocale))), \(store.backupCount) saved.")
             }
+            // iCloud acikken "yalnizca bu cihazda" demek yanlis olurdu.
             #if os(macOS)
-            Text("Data is stored only on this Mac.")
+            if sync.isEnabled {
+                Text("Data is stored on this Mac and synced with iCloud.")
+            } else {
+                Text("Data is stored only on this Mac.")
+            }
             #else
-            Text("Data is stored only on this iPhone.")
+            if sync.isEnabled {
+                Text("Data is stored on this iPhone and synced with iCloud.")
+            } else {
+                Text("Data is stored only on this iPhone.")
+            }
             #endif
         }
     }

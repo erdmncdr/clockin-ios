@@ -2,6 +2,8 @@ import SwiftUI
 
 struct LongSessionReminderSettingsSection: View {
     var showsHeader = true
+    /// False where the page shows one shared `NotificationPermissionSection`.
+    var showsPermissionRow = true
     @Environment(\.openURL) private var openURL
     @AppStorage(LongSessionReminderSchedule.preferenceKey) private var hours = LongSessionReminderSchedule.defaultHours
     @ObservedObject private var chime = FocusChimeController.shared
@@ -22,7 +24,7 @@ struct LongSessionReminderSettingsSection: View {
                     Text(value == 0 ? "Off" : "\(value) h").tag(value)
                 }
             }
-            if hours > 0 {
+            if hours > 0, showsPermissionRow {
                 if !chime.canNotify, !chime.needsSystemSettings {
                     Button("Allow notifications", action: requestPermission)
                 }
@@ -38,7 +40,7 @@ struct LongSessionReminderSettingsSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("A reminder after the selected hours of worked time. Breaks do not count. Clock out, set an end time, or remind yourself in one hour from the notification.")
-                if hours > 0, !chime.canNotify {
+                if hours > 0, showsPermissionRow, !chime.canNotify {
                     Text(chime.needsSystemSettings ? "Notifications denied" : "Allow notifications to receive reminders.")
                 }
                 if let error = reminder.errorMessage { Text(error).foregroundStyle(.red) }

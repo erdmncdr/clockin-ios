@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct NudgeSettingsSection: View {
+    /// False where the page shows one shared `NotificationPermissionSection`.
+    var showsPermissionRow = true
     @Environment(\.openURL) private var openURL
     @AppStorage(NudgePlanner.enabledKey) private var enabled = true
     @AppStorage(NudgePlanner.toneKey) private var tone = NudgeTone.grumpy.rawValue
@@ -21,7 +23,7 @@ struct NudgeSettingsSection: View {
             Picker("Tone", selection: $tone.hapticSelection($selectionFeedback)) {
                 ForEach(NudgeTone.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.rawValue)).tag($0.rawValue) }
             }
-            if enabled {
+            if enabled, showsPermissionRow {
                 if !chime.canNotify, !chime.needsSystemSettings {
                     Button("Allow notifications", action: requestPermission)
                 }
