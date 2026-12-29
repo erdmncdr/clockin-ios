@@ -27,7 +27,7 @@ struct MascotCard: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("FOCUS COMPANION")
-                            .font(.caption2.weight(.black))
+                            .font(.caption2.weight(.bold))
                             .foregroundStyle(.secondary)
                             .tracking(1)
                         Text(state == .proud || state == .tired || store.running?.isPaused == false ? state.message : (nudges.mood?.line ?? state.message))
