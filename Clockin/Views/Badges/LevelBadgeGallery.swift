@@ -57,6 +57,7 @@ struct LevelBadgeGallery: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .environment(\.clockinContentActive, true)
+        .macSheetScrollMargins()
         .tint(palette.accent).fontDesign(palette.fontDesign).preferredColorScheme(palette.colorScheme)
     }
     private var preview: some View {
@@ -81,8 +82,10 @@ struct LevelBadgeGallery: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 // A single animated preview, with static catalog rows for smooth scrolling.
+                // The widest crests are broader than a narrow tile's text column; they
+                // reach into its padding instead of stretching the tile out of the grid.
                 LevelBadge(level: level, xp: 0, active: false)
-                    .frame(maxWidth: .infinity, minHeight: 66)
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 66)
                     .accessibilityHidden(true)
                 Text(style.name).font(.subheadline.weight(.semibold))
                 Text(level == 600 ? "Level 600+" : "Level \(level)–\(level == 1 ? 74 : level + 74)")

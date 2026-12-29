@@ -109,6 +109,7 @@ private struct MomentumMilestoneLabels: View, Equatable {
 
 private struct MomentumRemainingLabel: View {
     @EnvironmentObject private var store: ClockStore
+    @Environment(\.palette) private var palette
     let target: Double
     let currencyCode: String
     let alignment: Alignment
@@ -118,15 +119,24 @@ private struct MomentumRemainingLabel: View {
         // metrics (notably Mac caption). Both children must participate in sizing:
         // the live value may also grow beyond the usual ten-unit reservation.
         ZStack(alignment: alignment) {
-            RollingNumberText(String(localized: "\(min(10, target).money(code: currencyCode)) to go", bundle: .app),
-                              value: 0, font: .caption.weight(.semibold))
+            label(String(localized: "\(min(10, target).money(code: currencyCode)) to go", bundle: .app), value: 0)
                 .hidden()
                 .accessibilityHidden(true)
             ActiveTimeline(interval: store.running?.isPaused == false ? 1 : 60) { now in
                 let remaining = max(0, target - store.currentEarnings(at: now))
-                RollingNumberText(String(localized: "\(remaining.money(code: currencyCode)) to go", bundle: .app),
-                                  value: remaining, font: .caption.weight(.semibold))
+                label(String(localized: "\(remaining.money(code: currencyCode)) to go", bundle: .app), value: remaining)
             }
         }
+    }
+
+    @ViewBuilder
+    private func label(_ text: String, value: Double) -> some View {
+        #if os(macOS)
+        // The shared renderer uses iPhone point sizes; this one shares a line
+        // with the Mac's 10-point "NEXT" label.
+        MacRollingText(text, value: value, size: 10, weight: .semibold, design: palette.fontDesign)
+        #else
+        RollingNumberText(text, value: value, font: .caption.weight(.semibold))
+        #endif
     }
 }

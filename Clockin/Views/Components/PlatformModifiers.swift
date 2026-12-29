@@ -111,6 +111,18 @@ extension View {
         #endif
     }
 
+    /// A sheet opened over a scrolling page inherits that page's scroll-bar
+    /// margin, so its content sits off-centre whenever the sheet itself does
+    /// not scroll. The sheet keeps its own margin instead: the scroll bar's
+    /// width while it scrolls, nothing while it fits.
+    func macSheetScrollMargins() -> some View {
+        #if os(macOS)
+        modifier(MacSheetScrollMargins())
+        #else
+        self
+        #endif
+    }
+
     func macHoverFeedback() -> some View {
         #if os(macOS)
         modifier(MacControlHover())
@@ -207,3 +219,28 @@ enum SystemSettings {
         #endif
     }
 }
+
+#if os(macOS)
+/// `MacCentredScrollContent` for a sheet. A sheet's scroll view reports the
+/// title bar and any bottom bar as content insets that are not part of its
+/// container, so counting them in (as a page does) made every sheet look as
+/// if it scrolled: the content alone is measured against the container.
+private struct MacSheetScrollMargins: ViewModifier {
+    @ObservedObject private var scroller = MacScrollerWidth.shared
+    @State private var scrolls = false
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15, *) {
+            content
+                .contentMargins(.leading, scrolls ? scroller.value : 0, for: .scrollContent)
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentSize.height > geometry.containerSize.height + 1
+                } action: { _, value in
+                    scrolls = value
+                }
+        } else {
+            content.contentMargins(.leading, 0, for: .scrollContent)
+        }
+    }
+}
+#endif

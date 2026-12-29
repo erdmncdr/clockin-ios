@@ -51,4 +51,53 @@ struct MacDeferredHover: ViewModifier {
     }
 }
 
+/// A disclosure whose whole header row opens it, with the chevron at the
+/// trailing edge. The system one answers only to its small triangle and leaves
+/// the label hanging beside it.
+struct RowDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                configuration.isExpanded.toggle()
+            } label: {
+                HStack(spacing: 8) {
+                    configuration.label
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if configuration.isExpanded { configuration.content }
+        }
+    }
+}
+
 #endif
+
+extension View {
+    /// Mac: the whole header row opens the group. iPhone keeps the system style.
+    @ViewBuilder
+    func rowDisclosure() -> some View {
+        #if os(macOS)
+        disclosureGroupStyle(RowDisclosureStyle())
+        #else
+        self
+        #endif
+    }
+
+    /// Mac: a disclosure standing alone on a page gets a card of its own, so it
+    /// does not float between the cards around it. iPhone is unchanged.
+    @ViewBuilder
+    func macDisclosureCard(_ palette: ClockinPalette) -> some View {
+        #if os(macOS)
+        disclosureGroupStyle(RowDisclosureStyle()).padding(14).card(palette)
+        #else
+        self
+        #endif
+    }
+}

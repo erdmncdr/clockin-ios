@@ -53,9 +53,17 @@ struct CompanionView: View {
                             #endif
                         }
                     if category == nil || category?.isHome == true {
+                        #if os(macOS)
+                        // The same capsule as the app's other secondary actions, not a
+                        // tinted bar across the sheet.
+                        Button { roomEditor = RoomEditorSession(state:wardrobe.state) } label: {
+                            Label("Edit room",systemImage:"move.3d")
+                        }.buttonStyle(SecondaryActionButtonStyle(palette: palette)).accessibilityIdentifier("companion.editRoom")
+                        #else
                         Button { roomEditor = RoomEditorSession(state:wardrobe.state) } label: {
                             Label("Edit room",systemImage:"move.3d").frame(maxWidth:.infinity,minHeight:44)
                         }.buttonStyle(.bordered).accessibilityIdentifier("companion.editRoom")
+                        #endif
                         // Room settings sit with the room, not among the wardrobe items.
                         DisclosureGroup("Room settings") {
                             VStack(spacing: 12) {
@@ -65,20 +73,30 @@ struct CompanionView: View {
                                 Toggle("Room lamp", isOn: Binding(get: { wardrobe.state.homeLampOn }, set: { wardrobe.setHomeLamp($0) }))
                             }.padding(.top, 8)
                         }
+                        .macDisclosureCard(palette)
                     }
-                    Label("\(wardrobe.balance.formatted(.number.locale(AppLanguage.formatLocale))) focus coins", systemImage: "circle.circle.fill")
-                        .font(.title3.bold()).foregroundStyle(palette.accent)
-                    DisclosureGroup("How coins work") {
-                        Text("10 coins/hour, 25/goal day, 50/work badge, 100/level. Saved work only; minutes round down. Edits recalculate coins. Purchased items stay yours.")
-                            .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
-                    }
-                    CompanionCategoryTabs(selection: $category, accent: palette.accent, surface: palette.surface)
-                    Text("\(displayedItems.count) items")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     #if os(macOS)
+                    // The balance and how it grows belong together, on one surface.
+                    VStack(alignment: .leading, spacing: 12) {
+                        coinBalance
+                        Divider()
+                        coinRules.rowDisclosure()
+                    }
+                    .padding(14).card(palette)
+                    HStack(alignment: .firstTextBaseline) {
+                        CompanionCategoryTabs(selection: $category, accent: palette.accent, surface: palette.surface)
+                        Spacer(minLength: 12)
+                        Text("\(displayedItems.count) items")
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                     Text("Click any item to preview it. Owned and locked items stay together in their category.")
                         .font(.footnote).foregroundStyle(.secondary)
                     #else
+                    coinBalance
+                    coinRules
+                    CompanionCategoryTabs(selection: $category, accent: palette.accent, surface: palette.surface)
+                    Text("\(displayedItems.count) items")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     Text("Tap any item to preview it. Owned and locked items stay together in their category.")
                         .font(.footnote).foregroundStyle(.secondary)
                     #endif
@@ -95,19 +113,61 @@ struct CompanionView: View {
                 }.padding(16)
             }
             .coordinateSpace(name: "companionScroll")
+            #if DEBUG
+            // Review fixture: `--companion-bottom` starts at the end of the page.
+            .defaultScrollAnchor(ProcessInfo.processInfo.arguments.contains("--companion-bottom") ? .bottom : nil)
+            #endif
             }
             .background(palette.background)
             .navigationTitle("Companion")
             .inlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .sheet(item: $preview) { item in CompanionHomePreview(item: item).macSheetFrame(width: 480, height: 600) }
+            .sheet(item: $preview) { item in
+                // A room preview with its options closed is 465pt tall; at 600 it
+                // missed fitting by 8pt and showed a scroll bar for that.
+                CompanionHomePreview(item: item).macSheetFrame(width: 480, height: 616)
+            }
             .fullScreenSheet(item: $roomEditor) { session in RoomEditorView(state:session.state) }
 
         }
+        .macSheetScrollMargins()
         .tint(palette.accent).fontDesign(palette.fontDesign).preferredColorScheme(palette.colorScheme)
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .celebrationBlocked(by: preview != nil || roomEditor != nil)
+        #if DEBUG
+        // Review fixture: `--companion-category <id>` opens a category,
+        // `--companion-preview <item id>` an item and `--room-editor` the room editor.
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            func value(_ flag: String) -> String? {
+                args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
+            }
+            if let id = value("--companion-category") { category = WardrobeCategory(rawValue: id) }
+            if let id = value("--companion-preview") { preview = WardrobeCatalog.items.first { $0.id == id } }
+            if args.contains("--room-editor") {
+                // A few home items, so the editor's controls have something to move.
+                var state = wardrobe.state
+                for id in ["turkish-flag", "ataturk-portrait", "floor-lamp", "big-plant", "round-rug", "bookshelf"] {
+                    if let item = WardrobeCatalog.items.first(where: { $0.id == id }) { state = state.previewing(item) }
+                }
+                roomEditor = RoomEditorSession(state: state)
+            }
+        }
+        #endif
+    }
+
+    private var coinBalance: some View {
+        Label("\(wardrobe.balance.formatted(.number.locale(AppLanguage.formatLocale))) focus coins", systemImage: "circle.circle.fill")
+            .font(.title3.bold()).foregroundStyle(palette.accent)
+    }
+
+    private var coinRules: some View {
+        DisclosureGroup("How coins work") {
+            Text("10 coins/hour, 25/goal day, 50/work badge, 100/level. Saved work only; minutes round down. Edits recalculate coins. Purchased items stay yours.")
+                .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func grid(_ items: [WardrobeItem]) -> some View {

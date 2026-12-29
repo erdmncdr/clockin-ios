@@ -23,6 +23,8 @@ struct NudgeSettingsSection: View {
             Picker("Tone", selection: $tone.hapticSelection($selectionFeedback)) {
                 ForEach(NudgeTone.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.rawValue)).tag($0.rawValue) }
             }
+            // The tone only shapes nudges; with them off there is nothing to choose.
+            .disabled(!enabled)
             if enabled, showsPermissionRow {
                 if !chime.canNotify, !chime.needsSystemSettings {
                     Button("Allow notifications", action: requestPermission)
