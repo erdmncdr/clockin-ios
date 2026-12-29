@@ -97,7 +97,12 @@ final class ClockinMacAppDelegate: NSObject, NSApplicationDelegate {
 
     // Refresh even on a minimal launch, before any main-window view exists.
     private func refreshRates() {
+        #if DEBUG
+        // Sample data asks for its own months' rates, so its lira figures are real.
+        let store = MacReviewFixture.store ?? SharedStore.clock
+        #else
         let store = SharedStore.clock
+        #endif
         let dates = store.sessions.map(\.start) + (store.running.map { [$0.start] } ?? [])
         let rateDates = Array(Set(dates.map { ExchangeRateStore.calendarRateDate($0) })).sorted()
         guard rateDates != lastRateDates else { return }

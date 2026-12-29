@@ -4939,6 +4939,16 @@
         }
       }
     },
+    "Each month is converted at its rate on the 15th; before then, at the latest rate.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her ay, 15'indeki kurla çevrilir; 15'inden önce en son kur geçerlidir."
+          }
+        }
+      }
+    },
     "EARNED": {
       "localizations": {
         "tr": {
@@ -10119,16 +10129,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dönem"
-          }
-        }
-      }
-    },
-    "Period start rate applied to the whole period.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm döneme dönem başı kuru uygulandı."
           }
         }
       }
