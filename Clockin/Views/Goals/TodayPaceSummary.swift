@@ -27,7 +27,7 @@ struct TodayPaceSummary: View {
                     Text("\(DurationText.compact(plan.monthWorked)) / \(DurationText.compact(plan.target))")
                         .font(.caption).monospacedDigit()
                 }
-                ProgressView(value: plan.fraction).tint(palette.accent)
+                ProgressView(value: plan.fraction).accentBar(palette.accent)
                 if plan.reached {
                     Label("Monthly goal complete.", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(palette.accent)

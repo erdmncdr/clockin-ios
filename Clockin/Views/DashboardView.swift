@@ -193,73 +193,45 @@ struct DashboardView: View {
         HStack {
             DashboardLevelBadge(showInsights: showProgress)
             Spacer(minLength: 8)
+            #if os(macOS)
+            HStack(spacing: 8) {
+                Button("Customize Today", systemImage: "slider.horizontal.3") { sheet = .customize }
+                    .buttonStyle(MacIconButtonStyle())
+                    .help("Customize Today")
+                    .accessibilityIdentifier("dashboard.customize")
+                // Mac'te ayarlar ana pencerede ayri sayfa olarak acilir.
+                Button("Settings", systemImage: "gearshape") { MacNavigation.shared.open(.settings) }
+                    .buttonStyle(MacIconButtonStyle())
+                    .help("Settings")
+                Button("Add past entry", systemImage: "plus") { sheet = .newEntry }
+                    .buttonStyle(MacIconButtonStyle(prominent: true))
+                    .help("Add past entry")
+            }
+            #else
             Button { sheet = .customize } label: {
-                Image(systemName: "slider.horizontal.3")
-                    #if os(macOS)
-                    .frame(width: 18, height: 18)
-                    #else
-                    .font(.headline)
-                    .frame(width: 36, height: 36)
-                    .background(palette.surface, in: Circle())
-                    .overlay { Circle().stroke(palette.surfaceStroke) }
+                headerIcon("slider.horizontal.3")
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
-                    #endif
             }
-            #if os(macOS)
-            .buttonStyle(.bordered)
-            #else
             .buttonStyle(.pressable)
-            #endif
             .foregroundStyle(palette.accent)
             .accessibilityLabel("Customize Today")
             .accessibilityIdentifier("dashboard.customize")
-            Button {
-                #if os(macOS)
-                // Mac'te ayarlar ana pencerede ayri sayfa olarak acilir.
-                MacNavigation.shared.open(.settings)
-                #else
-                sheet = .settings
-                #endif
-            } label: {
-                Image(systemName: "gearshape")
-                    #if os(macOS)
-                    .frame(width: 18, height: 18)
-                    #else
-                    .font(.headline)
-                    .frame(width: 36, height: 36)
-                    .background(palette.surface, in: Circle())
-                    .overlay { Circle().stroke(palette.surfaceStroke) }
-                    #endif
-            }
-            #if os(macOS)
-            .buttonStyle(.bordered)
-            #else
-            .buttonStyle(.pressable)
+            Button { sheet = .settings } label: { headerIcon("gearshape") }
+                .buttonStyle(.pressable)
+                .foregroundStyle(palette.accent)
+                .accessibilityLabel("Settings")
+            Button { sheet = .newEntry } label: { headerIcon("plus") }
+                .buttonStyle(.pressable)
+                .foregroundStyle(palette.accent)
+                .accessibilityLabel("Add past entry")
             #endif
-            .foregroundStyle(palette.accent)
-            .accessibilityLabel("Settings")
-            Button { sheet = .newEntry } label: {
-                Image(systemName: "plus")
-                    #if os(macOS)
-                    .frame(width: 18, height: 18)
-                    #else
-                    .font(.headline)
-                    .frame(width: 36, height: 36)
-                    .background(palette.surface, in: Circle())
-                    .overlay { Circle().stroke(palette.surfaceStroke) }
-                    #endif
-            }
-            #if os(macOS)
-            .buttonStyle(.bordered)
-            #else
-            .buttonStyle(.pressable)
-            #endif
-            .foregroundStyle(palette.accent)
-            .accessibilityLabel("Add past entry")
         }
         .padding(.horizontal, 16)
         .macReadableWidth()
+        #if os(macOS)
+        .modifier(MacHeaderGutter())
+        #endif
         .padding(.top, 4)
         .padding(.bottom, 8)
         // The soft scroll edge alone left card text legible right under the
@@ -275,6 +247,16 @@ struct DashboardView: View {
         }
     }
 
+    #if os(iOS)
+    private func headerIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.headline)
+            .frame(width: 36, height: 36)
+            .background(palette.surface, in: Circle())
+            .overlay { Circle().stroke(palette.surfaceStroke) }
+    }
+    #endif
+
     private var exchangeCard: some View { TodayExchangeRateStrip() }
 
     @ViewBuilder private var recentSection: some View {
@@ -286,15 +268,36 @@ struct DashboardView: View {
                 if !recent.isEmpty {
                     Button("See all", action: showHistory)
                         .font(.footnote.weight(.semibold))
+                        #if os(macOS)
+                        // A bordered button outweighed the title it sits beside.
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(palette.accent)
+                        .padding(.trailing, 2)
+                        #endif
                 }
             }
             if recent.isEmpty {
-                Text("Clock in or add a past entry to see it here.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .card(palette)
+                HStack(spacing: 12) {
+                    #if os(macOS)
+                    // The same tile the session rows start with.
+                    Image(systemName: "clock")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 32, height: 32)
+                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .accessibilityHidden(true)
+                    #endif
+                    Text("Clock in or add a past entry to see it here.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                #if os(macOS)
+                .padding(14)
+                #else
+                .padding(16)
+                #endif
+                .card(palette)
             } else {
                 VStack(spacing: 0) {
                     ForEach(recent) { session in
@@ -326,12 +329,18 @@ private extension View {
     /// cubugunun yumusak kenar efektini alir; oncesinde cubuk malzemesi.
     @ViewBuilder
     func pinnedHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
-        if #available(iOS 26, macOS 26, *) {
+        #if os(macOS)
+        // The header fades the page out itself. The bar's own edge effect added
+        // a hairline that touched the first card.
+        safeAreaInset(edge: .top, spacing: 0, content: header)
+        #else
+        if #available(iOS 26, *) {
             safeAreaBar(edge: .top, spacing: 0, content: header)
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
                 header().background(.bar)
             }
         }
+        #endif
     }
 }

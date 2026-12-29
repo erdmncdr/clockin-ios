@@ -6,6 +6,8 @@ import SwiftUI
 ///
 /// `--sample-data idle|running|paused|empty` fills the screens with invented sessions.
 /// `--progress-section goals|reports|badges` opens a part of Progress.
+/// `--then-section today|history|progress` moves there two seconds after launch, as a click would.
+/// `--panel-window` shows the menu bar panel in a plain window, on the sample data.
 /// `--expand-days` opens History's days. `--scroll-bottom` starts at the end of a page.
 @MainActor
 enum MacReviewFixture {
@@ -23,6 +25,35 @@ enum MacReviewFixture {
         InsightsSnapshot(store: $0, now: .now,
                          dailyGoal: UserDefaults.standard.double(forKey: "Clockin.GoalDailyHours"),
                          monthlyGoal: UserDefaults.standard.double(forKey: "Clockin.GoalMonthlyHours"))
+    }
+
+    private static var panelWindow: NSWindow?
+
+    static func runAfterLaunch() {
+        if let name = value("--then-section") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                switch name {
+                case "history": MacNavigation.shared.section = .history
+                case "progress": MacNavigation.shared.section = .progress
+                default: MacNavigation.shared.section = .today
+                }
+            }
+        }
+        guard has("--panel-window"), panelWindow == nil else { return }
+        let panel = MenuBarPanelView(actions: MenuBarPanelActions(openApp: {}, close: {}, checkForUpdates: {}, quit: {}),
+                                     previewSolidBackground: true)
+            .environmentObject(store ?? SharedStore.clock)
+            .environmentObject(SharedStore.exchangeRates)
+            .environmentObject(FocusRadioController.shared)
+            .environmentObject(UpdateChecker.shared)
+        let window = NSWindow(contentRect: NSRect(x: 40, y: 300, width: 320, height: 320),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.contentView = NSHostingView(rootView: panel)
+        window.orderFrontRegardless()
+        panelWindow = window
     }
 
     private static func makeStore(_ state: String) -> ClockStore {

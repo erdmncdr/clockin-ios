@@ -29,8 +29,9 @@ struct TimerCard: View {
                                   font: .system(size: 60, weight: .medium), design: palette.fontDesign)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                RollingNumberText(earnings, value: earned, font: .title3.weight(.semibold), foregroundColor: palette.accent)
-                    .foregroundStyle(palette.accent)
+                RollingNumberText(earnings, value: earned, font: .title3.weight(.semibold),
+                                  foregroundColor: earned > 0 ? palette.accent : .secondary)
+                    .foregroundStyle(earned > 0 ? palette.accent : .secondary)
                 if store.currencyCode == "USD", let rate = exchangeRates.latestRate {
                     let converted = (earned * rate).money(code: "TRY")
                     RollingNumberText(converted, value: earned * rate, font: .caption, foregroundColor: .secondary)

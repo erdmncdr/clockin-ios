@@ -73,17 +73,18 @@ struct SessionRow: View {
                 Text((historyAmount?.value(showTRY: historyShowsTRY) ?? store.earnings(for: session))
                     .money(code: historyAmount?.code(currency: store.currencyCode, showTRY: historyShowsTRY) ?? store.currencyCode))
                     .font(.caption)
+                    .monospacedDigit()
                     .foregroundStyle(palette.accent)
                 if let amount = historyAmount, store.currencyCode == "USD", let converted = amount.converted {
                     Text((historyShowsTRY ? amount.earned : converted).money(code: historyShowsTRY ? "USD" : "TRY"))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .monospacedDigit()
                 } else if historyAmount == nil, showsTRY, store.currencyCode == "USD",
                    let rate = exchangeRates.rate(onCalendarDay: session.start) {
                     Text((store.earnings(for: session) * rate).money(code: "TRY"))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
             }

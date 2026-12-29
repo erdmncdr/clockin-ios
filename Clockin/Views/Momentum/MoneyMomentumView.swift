@@ -45,7 +45,7 @@ struct MoneyMomentumView: View {
                         MomentumMilestoneLabels(target: target, currencyCode: store.currencyCode)
                             .equatable()
                         ProgressView(value: progress)
-                            .tint(palette.accent)
+                            .accentBar(palette.accent)
                             .accessibilityLabel("Progress to next earnings milestone")
                             .id(target)
                     }
