@@ -238,7 +238,7 @@ struct MenuBarPanelView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 14) {
             Button("Open Clockin", action: actions.openApp)
                 .accessibilityLabel("Open Clockin main window")
             if !minimalMode {

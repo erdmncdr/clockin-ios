@@ -6,32 +6,58 @@ import SwiftUI
 // geliyor.
 
 #if os(macOS)
-struct PrimaryActionButtonStyle: PrimitiveButtonStyle {
+// The three share one shape, height and label weight, and keep their colours when
+// another window is in front: a timer is often read from behind.
+struct PrimaryActionButtonStyle: ButtonStyle {
     let palette: ClockinPalette
     func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label.frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(.borderedProminent).tint(palette.accent).controlSize(.large)
+        MacActionButtonBody(configuration: configuration, foreground: palette.actionForeground, fill: palette.accent)
     }
 }
 
-struct SecondaryActionButtonStyle: PrimitiveButtonStyle {
+struct SecondaryActionButtonStyle: ButtonStyle {
     let palette: ClockinPalette
     func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label.frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(.bordered).controlSize(.large)
+        MacActionButtonBody(configuration: configuration, foreground: .primary, fill: palette.surfaceStroke,
+                            stroke: palette.surfaceStroke)
     }
 }
 
-struct DangerActionButtonStyle: PrimitiveButtonStyle {
+struct DangerActionButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
     func makeBody(configuration: Configuration) -> some View {
-        Button(role: .destructive, action: configuration.trigger) {
-            configuration.label.frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(.borderedProminent).tint(.red).controlSize(.large)
+        // System red is too pale on its own tint in the light theme.
+        MacActionButtonBody(configuration: configuration,
+                            foreground: colorScheme == .light ? Color(red: 0.76, green: 0.1, blue: 0.1) : .red, fill: .red.opacity(0.16),
+                            stroke: .red.opacity(0.22))
+    }
+}
+
+private struct MacActionButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let foreground: Color
+    let fill: Color
+    var stroke: Color = .clear
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    var body: some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .foregroundStyle(foreground)
+            .background(fill, in: Capsule())
+            .overlay { Capsule().strokeBorder(stroke) }
+            .overlay {
+                Capsule().fill(configuration.isPressed ? Color.black.opacity(0.14)
+                               : Color.white.opacity(hovering && isEnabled ? 0.1 : 0))
+                    .allowsHitTesting(false)
+            }
+            .opacity(isEnabled ? 1 : 0.45)
+            .contentShape(Capsule())
+            .modifier(MacDeferredHover(hovering: $hovering))
     }
 }
 #else
