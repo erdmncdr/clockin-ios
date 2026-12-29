@@ -85,6 +85,8 @@ struct EarningsMonthBar: Identifiable {
     var duration: TimeInterval = 0
     var earned: Double = 0
     var converted: Double? = 0
+    /// The rate this month's work is converted at; nil while it is unknown.
+    var rate: Double?
     var id: Date { day }
 }
 
@@ -96,6 +98,7 @@ extension EarningsSnapshot {
             var bar = months[month] ?? EarningsMonthBar(day: month)
             bar.duration += point.duration
             bar.earned += point.earned
+            if bar.rate == nil { bar.rate = point.rate }
             if let previous = bar.converted, let converted = point.converted {
                 bar.converted = previous + converted
             } else {

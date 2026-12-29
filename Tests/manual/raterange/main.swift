@@ -65,6 +65,12 @@ check(keys == ["2026-09-15", "2026-10-15"], "one key per worked month, not for a
 check(ExchangeRateStore.monthRateKeys(sessionDays: ["2026-12-02"], today: "2026-12-15").isEmpty, "the 15th itself waits for the day to end")
 check(ExchangeRateStore.monthRateKeys(sessionDays: ["2026-12-02"], today: "2026-12-16") == ["2026-12-15"], "the 15th is asked for from the 16th")
 
+// Gecmis'te gosterilen kur, 15'i bitene kadar "guncel kur" diye etiketlenir.
+check(!ExchangeRateStore.monthRateIsSettled(local(2026, 12, 3), now: local(2026, 12, 10)), "a month is open before its 15th")
+check(!ExchangeRateStore.monthRateIsSettled(local(2026, 12, 3), now: local(2026, 12, 15, 12)), "a month is open on its 15th")
+check(ExchangeRateStore.monthRateIsSettled(local(2026, 12, 3), now: local(2026, 12, 16, 12)), "a month is settled from the 16th")
+check(ExchangeRateStore.monthRateIsSettled(local(2026, 11, 30), now: local(2026, 12, 2)), "a past month is settled")
+
 // 15'i gelmemis ayda en son bilinen kur gecerli; gecmis ay kendi kurunda kalir.
 var monthLookup = HistoricalRateLookup(rates: ["2026-10-15": 40, "2026-11-13": 41, "2026-12-09": 43])
 check(monthLookup.rate(on: "2026-10-15") == 40, "a past month reads its own 15th")

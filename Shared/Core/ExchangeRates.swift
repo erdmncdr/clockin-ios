@@ -83,6 +83,14 @@ final class ExchangeRateStore: ObservableObject {
     }
     nonisolated static let monthRateDay = 15
 
+    /// Whether this month's rate can no longer change: its 15th is over, by
+    /// the same UTC day the rate service and `monthRateKeys` go by.
+    nonisolated static func monthRateIsSettled(_ month: Date, now: Date = Date()) -> Bool {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        return utc.startOfDay(for: now) > monthRateDate(month)
+    }
+
     /// The rate keys to fetch for these session days: the 15th of each month
     /// that has work, once that day is over. The 15th itself and the days
     /// before it are served by the latest rate.

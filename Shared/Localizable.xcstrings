@@ -7549,6 +7549,16 @@
         }
       }
     },
+    "Latest rate. The month is fixed at its rate on %@.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncel kur. Ay, %@ kuruyla sabitlenir."
+          }
+        }
+      }
+    },
     "Latest rate fallback applied to the whole period.": {
       "localizations": {
         "tr": {
@@ -8055,6 +8065,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PARA İVMESİ"
+          }
+        }
+      }
+    },
+    "MONTH RATES · USD/TRY": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AY KURLARI · USD/TRY"
           }
         }
       }
@@ -10879,6 +10899,16 @@
         }
       }
     },
+    "Rate on %@, used for the whole month.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kuru; ayın tamamında kullanılır."
+          }
+        }
+      }
+    },
     "Rate period end must be on or after its start.": {
       "localizations": {
         "tr": {
@@ -11681,6 +11711,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seviye atlamayı paylaş"
+          }
+        }
+      }
+    },
+    "Show all %lld months": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ayın tümünü göster"
+          }
+        }
+      }
+    },
+    "Show fewer months": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha az ay göster"
           }
         }
       }
@@ -14453,16 +14503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugünden önceki %1$lld tamamlanmış takvim gününü, çalışılmayan günler dahil, %2$lld günlük çalışma haftana göre ayarlayarak kullanır. %3$@Öngörü bir tahmindir, garanti değildir."
-          }
-        }
-      }
-    },
-    "Uses each calendar day's USD/TRY rate, or the nearest earlier available rate.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her takvim gününün USD/TRY kurunu ya da ondan önceki en yakın kuru kullanır."
           }
         }
       }

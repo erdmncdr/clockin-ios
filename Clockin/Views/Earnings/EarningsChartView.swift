@@ -113,10 +113,7 @@ struct EarningsChartView: View {
             .accessibilityHint("Use Left and Right arrow keys to change period.")
             #endif
             if !snapshot.points.isEmpty {
-                if converting {
-                    Text("Uses each calendar day's USD/TRY rate, or the nearest earlier available rate.")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
+                if converting { MonthRatesView(months: months) }
                 if range == .sixMonths, let bar = selectedMonth {
                     Text("\(bar.day.formatted(.dateTime.locale(AppLanguage.formatLocale).month(.wide).year())) · \(DurationText.compact(bar.duration)) · \(money(HistoryAmount(earned: bar.earned, converted: bar.converted)))")
                         .font(.caption).monospacedDigit()
