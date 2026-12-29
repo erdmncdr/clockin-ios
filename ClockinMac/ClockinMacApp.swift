@@ -34,6 +34,7 @@ final class ClockinMacAppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         MenuBarProbe.runFixtureIfRequested()
         LevelShareRenderFixture.runIfRequested()
+        StatsShareRenderFixture.runIfRequested()
         #endif
         PinnedWindowController.shared.start(store: store)
         KeyboardShortcutController.shared.start(store: store)

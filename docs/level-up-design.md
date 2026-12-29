@@ -202,3 +202,10 @@ p95 and maximum milliseconds for each case and all 2,400 frames, then exits.
 Measurements include view creation, layout and synchronous image rendering,
 including cold cache creation. Compare the same device and build settings;
 this is an offscreen rendering benchmark, not a measurement of display cadence.
+
+The stats pages shared from Insights (`StatsShareCard` in `ShareStatsView.swift`) use the
+same backdrop, banner rule and panel, coloured by the user's current rank, at 360×640 and
+3x. All three pages go out as separate files named after their page. On the Mac the sheet
+puts the picture beside the choices and asks for a fitted sheet, because the system's form
+size ignores the ideal size from `macSheetFrame`. Fixtures (Debug Mac app):
+`--stats-share-render DIR` writes four sample pages, `--stats-share-sheet` opens the sheet.

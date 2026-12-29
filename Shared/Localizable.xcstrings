@@ -2654,7 +2654,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En iyi gün"
+            "value": "Haftanın en iyi günü"
           }
         }
       }
@@ -11605,12 +11605,32 @@
         }
       }
     },
+    "Share all three pages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üç sayfayı birden paylaş"
+          }
+        }
+      }
+    },
     "Share image": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Görseli paylaş"
+          }
+        }
+      }
+    },
+    "Share images": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görselleri paylaş"
           }
         }
       }
@@ -11641,6 +11661,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ATLA"
+          }
+        }
+      }
+    },
+    "Stats image preview": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistik görseli önizlemesi"
           }
         }
       }

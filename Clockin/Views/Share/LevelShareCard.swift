@@ -118,21 +118,7 @@ struct LevelShareCard: View {
     /// The card rendered at 3x as PNG data, with the image for a preview.
     @MainActor
     static func render(snapshot: LevelShareSnapshot, format: LevelShareFormat, showsHours: Bool) -> (png: Data, image: CGImage)? {
-        let renderer = ImageRenderer(content:
-            LevelShareCard(snapshot: snapshot, format: format, showsHours: showsHours)
-                .environment(\.displayScale, 3)
-                .environment(\.colorScheme, .dark)
-                .environment(\.dynamicTypeSize, .large)
-                .environment(\.locale, AppLanguage.locale))
-        renderer.scale = 3
-        renderer.isOpaque = true
-        guard let image = renderer.cgImage else { return nil }
-        #if canImport(UIKit)
-        guard let data = UIImage(cgImage: image).pngData() else { return nil }
-        #else
-        guard let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return nil }
-        #endif
-        return (data, image)
+        ShareImageRenderer.render(LevelShareCard(snapshot: snapshot, format: format, showsHours: showsHours))
     }
 }
 

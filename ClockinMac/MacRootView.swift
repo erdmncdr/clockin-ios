@@ -92,6 +92,10 @@ struct MacRootView: View {
         .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("--sync-section"))) {
             Form { SyncSettingsSection() }.formStyle(.grouped).frame(width: 480, height: 360)
         }
+        // Review fixture: `--stats-share-sheet` opens the stats share sheet with a sample.
+        .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("--stats-share-sheet"))) {
+            ShareStatsView(snapshot: StatsShareRenderFixture.sample).macSheetFrame(width: 680, height: 660)
+        }
         // Review fixture: `--level-share-sheet` opens the level-up share sheet for level 75.
         .onAppear {
             guard ProcessInfo.processInfo.arguments.contains("--level-share-sheet") else { return }
