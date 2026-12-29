@@ -54,6 +54,19 @@ extension View {
             .pickerStyle(.menu)
             .buttonStyle(.bordered)
             .controlSize(.regular)
+            .macFittedSheet()
+        #else
+        self
+        #endif
+    }
+
+    /// Sheet icerigin olcusunde acilir. macOS 15'ten beri sheet, istenen ideal
+    /// olcuyu degil sistemin sabit form genisligini (yaklasik 510 pt)
+    /// kullaniyordu; genis icerik sikisiyor, dar icerik bos kenarla kaliyordu.
+    @ViewBuilder
+    func macFittedSheet() -> some View {
+        #if os(macOS)
+        if #available(macOS 15.0, *) { presentationSizing(.fitted) } else { self }
         #else
         self
         #endif
@@ -95,7 +108,8 @@ extension View {
 
     func macSettingsField() -> some View {
         #if os(macOS)
-        frame(width: 110).textFieldStyle(.roundedBorder)
+        // Gruplu formda alan kendi basligini da yaziyordu; satir zaten etiketli.
+        labelsHidden().frame(width: 110).textFieldStyle(.roundedBorder)
         #else
         self
         #endif
@@ -118,6 +132,21 @@ extension View {
         onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in action() }
         #else
         self
+        #endif
+    }
+}
+
+/// Sheet'lerdeki satir listeleri. Mac'te `List` duz, kenardan kenara satirlar
+/// ciziyor ve bolum altligini tek satirda kesiyordu; Ayarlar'daki gibi gruplu
+/// kartlar kullanilir. iPhone'da degisiklik yok.
+struct PlatformList<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        #if os(macOS)
+        Form { content }.formStyle(.grouped)
+        #else
+        List { content }
         #endif
     }
 }

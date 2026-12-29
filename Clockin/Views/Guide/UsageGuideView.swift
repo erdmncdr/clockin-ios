@@ -6,7 +6,7 @@ struct UsageGuideView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            PlatformList {
                 Section {
                     #if os(macOS)
                     topic(String(localized: "Clock in, pause, and clock out", bundle: .app), icon: "play.fill",
@@ -195,6 +195,10 @@ struct UsageGuideView: View {
                 Text(title).foregroundStyle(.primary)
             } icon: {
                 Image(systemName: icon).foregroundStyle(palette.accent)
+                    // Mac'te ikon genisligi kadar yer aliyor, basliklar hizalanmiyordu.
+                    #if os(macOS)
+                    .frame(width: 20)
+                    #endif
             }
         }
         .listRowBackground(palette.surface)
