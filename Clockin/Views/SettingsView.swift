@@ -518,7 +518,8 @@ struct SettingsView: View {
     /// `--settings-category general|timer|pay|menuBar|notifications|icloud|data|help`,
     /// `--settings-sheet rateSchedule|importTimecards|companion|backups|guide|privacyPolicy`,
     /// `--settings-rate-prompt`, `--settings-scroll <points>`,
-    /// `--settings-push pinned|syncReview|firstMerge` (the pages Settings pushes).
+    /// `--settings-push pinned|syncReview|firstMerge` (the pages Settings pushes),
+    /// `--settings-app-sheet manualStart|newEntry`.
     private func applyReviewFixtures() async {
         let args = ProcessInfo.processInfo.arguments
         func value(_ flag: String) -> String? {
@@ -531,6 +532,10 @@ struct SettingsView: View {
         }
         if let name = value("--settings-sheet"), let match = SettingsSheet(rawValue: name) { sheet = match }
         if let name = value("--settings-push") { reviewPush = name }
+        // The main window's own sheets, so every Mac sheet can be looked at from here.
+        if let name = value("--settings-app-sheet"), let match = MacNavigation.Sheet(rawValue: name) {
+            MacNavigation.shared.present(match)
+        }
         if args.contains("--settings-rate-prompt") { pendingRate = RateChangeDraft(value: store.hourlyRate + 5) }
         if let points = value("--settings-scroll").flatMap(Double.init) {
             try? await Task.sleep(for: .milliseconds(900))
@@ -734,7 +739,7 @@ struct SettingsView: View {
             if pendingRate == nil { action() }
         } label: {
             // Mac'te de satir: cerceveli bir dugme, yaninda duran islem
-            // dugmelerinden ayirt edilmiyordu ve "Pinned controls" satirina benzemiyordu.
+            // dugmelerinden ayirt edilmiyordu ve "Customize Today" satirina benzemiyordu.
             HStack {
                 // Ikon, ayni bolumdeki dugmelerin ikonlariyla ayni renkte kalsin.
                 Label {
