@@ -24,12 +24,9 @@ struct SecondaryActionButtonStyle: ButtonStyle {
 }
 
 struct DangerActionButtonStyle: ButtonStyle {
-    @Environment(\.colorScheme) private var colorScheme
     func makeBody(configuration: Configuration) -> some View {
-        // System red is too pale on its own tint in the light theme.
-        MacActionButtonBody(configuration: configuration,
-                            foreground: colorScheme == .light ? Color(red: 0.76, green: 0.1, blue: 0.1) : .red, fill: .red.opacity(0.16),
-                            stroke: .red.opacity(0.22))
+        // Clock out stays solid red, as the owner asked: it must not be missed.
+        MacActionButtonBody(configuration: configuration, foreground: .white, fill: Color(red: 0.89, green: 0.29, blue: 0.27))
     }
 }
 
