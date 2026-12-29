@@ -14,7 +14,7 @@ struct RateScheduleView: View {
         let currentID = store.effectiveRateRule(at: .now)?.id
 
         NavigationStack {
-            List {
+            PlatformList {
                 Section {
                     ForEach(rules) { rule in
                         Button { editor = RateEditorDestination(rule: rule) } label: {
@@ -86,8 +86,16 @@ struct RateScheduleView: View {
                 RatePeriodEditor(editing: destination.rule)
                     // Ic ice sheet ayri bir sunum; renk semasi kendiliginden gecmiyor.
                     .preferredColorScheme(palette.colorScheme)
-                    .macSheetFrame(width: 480, height: 460)
+                    .macSheetFrame(width: 440, height: 300)
             }
+            #if DEBUG
+            // Review fixture: `--rate-editor` opens the editor for a new period.
+            .task {
+                if ProcessInfo.processInfo.arguments.contains("--rate-editor") {
+                    editor = RateEditorDestination(rule: nil)
+                }
+            }
+            #endif
             .alert("Delete rate period?", isPresented: Binding(
                 get: { pendingDelete != nil },
                 set: { if !$0 { pendingDelete = nil } }
@@ -172,16 +180,36 @@ private struct RatePeriodEditor: View {
                 .listRowBackground(palette.surface)
 
                 Section {
+                    // Mac'te cercevesiz alan duz bir yazi satiri gibi duruyordu;
+                    // Ayarlar'daki ucret alaniyla ayni kutu.
+                    #if os(macOS)
+                    HStack {
+                        Text("Hourly rate (\(store.currencyCode))")
+                        Spacer()
+                        TextField("Hourly rate (\(store.currencyCode))", text: $rateText)
+                            .multilineTextAlignment(.trailing)
+                            .macSettingsField()
+                            .focused($rateIsFocused)
+                            .onSubmit { rateIsFocused = false }
+                    }
+                    #else
                     TextField("Hourly rate (\(store.currencyCode))", text: $rateText)
                         .decimalPadKeyboard()
                         .focused($rateIsFocused)
                         .decimalInputRegion(active: rateIsFocused)
                         .onSubmit { rateIsFocused = false }
+                    #endif
+                    // Yazilim klavyesini kapatir; Mac'te klavye yok.
+                    #if os(iOS)
                     if rateIsFocused {
                         Button("Done") { rateIsFocused = false }
                     }
+                    #endif
                 } header: {
+                    // Mac'te satirin kendi etiketi var.
+                    #if os(iOS)
                     Text("Hourly rate")
+                    #endif
                 } footer: {
                     if let errorMessage {
                         Text(errorMessage).foregroundStyle(.red)

@@ -18,7 +18,7 @@ struct BackupsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            PlatformList {
                 if let backups {
                     if backups.isEmpty {
                         ContentUnavailableView("No backups yet", systemImage: "clock.arrow.circlepath",

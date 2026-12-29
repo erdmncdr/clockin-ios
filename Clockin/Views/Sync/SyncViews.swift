@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Ayarlardaki iCloud bolumu. Yalnizca iCloud yetkisi olan derlemede gorunur.
 struct SyncSettingsSection: View {
+    /// Mac'te sayfa basligi zaten "iCloud".
+    var showsHeader = true
     @ObservedObject private var sync = SyncCoordinator.shared
 
     var body: some View {
@@ -35,7 +37,7 @@ struct SyncSettingsSection: View {
                     }
                 }
             } header: {
-                Text("iCloud")
+                if showsHeader { Text("iCloud") }
             } footer: {
                 Text("Your work, goals, companion and choices move between your iPhone and Mac through your private iCloud. Clockin has no server and no account.")
             }
@@ -53,7 +55,15 @@ struct SyncFirstMergeView: View {
     @State private var merging = false
 
     var body: some View {
-        if embedded { content } else { NavigationStack { content } }
+        if embedded {
+            #if os(macOS)
+            MacSettingsSubpage("Merge with iCloud") { content }
+            #else
+            content
+            #endif
+        } else {
+            NavigationStack { content }
+        }
     }
 
     private var content: some View {
@@ -109,11 +119,35 @@ struct SyncReviewView: View {
     @EnvironmentObject private var store: ClockStore
 
     var body: some View {
-        if embedded { content } else { NavigationStack { content } }
+        if embedded {
+            #if os(macOS)
+            // Mac'te arac cubugunda geri okunun dibinde duruyordu; yanlis
+            // tiklanmasin diye sayfa basliginin karsisinda.
+            MacSettingsSubpage(title: "Sync changes") { content } accessory: {
+                if canClearAll { Button("Clear all") { sync.acknowledgeAllRecoveries() } }
+            }
+            #else
+            content
+            #endif
+        } else {
+            NavigationStack { content }
+        }
+    }
+
+    private var canClearAll: Bool {
+        !sync.recoveryInbox.isEmpty || sync.issues.contains(where: { $0.kind == .notice })
+    }
+
+    private var clearsFromToolbar: Bool {
+        #if os(macOS)
+        !embedded
+        #else
+        true
+        #endif
     }
 
     private var content: some View {
-            List {
+            PlatformList {
                 if sync.recoveryInbox.isEmpty && sync.issues.isEmpty {
                     Text("Nothing needs your attention.")
                 }
@@ -150,7 +184,7 @@ struct SyncReviewView: View {
                 if !embedded {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
-                if !sync.recoveryInbox.isEmpty || sync.issues.contains(where: { $0.kind == .notice }) {
+                if canClearAll, clearsFromToolbar {
                     ToolbarItem(placement: embedded ? .primaryAction : .cancellationAction) {
                         Button("Clear all") { sync.acknowledgeAllRecoveries() }
                     }

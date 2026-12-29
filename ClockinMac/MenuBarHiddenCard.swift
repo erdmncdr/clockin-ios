@@ -9,8 +9,15 @@ struct MenuBarHiddenCard: View {
     @State private var testing = false
     @State private var result: MenuBarProbe.TestResult? = MenuBarProbe.lastTest
 
+    #if DEBUG
+    /// Review fixture: `--menu-bar-hidden-card` shows the notice without a hidden icon.
+    private static let forced = ProcessInfo.processInfo.arguments.contains("--menu-bar-hidden-card")
+    #else
+    private static let forced = false
+    #endif
+
     var body: some View {
-        if visibility.showsNotice {
+        if visibility.showsNotice || Self.forced {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     Text("Clockin’s icon isn’t showing in the menu bar")

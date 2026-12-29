@@ -1569,6 +1569,16 @@
         }
       }
     },
+    "A chime after every interval of worked time; pauses do not count. Volume applies while Clockin is open.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her çalışma aralığından sonra bir çan çalar; duraklamalar sayılmaz. Ses düzeyi Clockin açıkken geçerlidir."
+          }
+        }
+      }
+    },
     "A chime after every interval of worked time; pauses do not count. Volume applies while Clockin is open. In the background, iOS plays notification sounds at the system volume and follows silent mode and Focus.": {
       "localizations": {
         "tr": {
@@ -14017,6 +14027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kupa"
+          }
+        }
+      }
+    },
+    "Troubleshooting": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorun giderme"
           }
         }
       }
