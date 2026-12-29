@@ -23,10 +23,23 @@ struct FocusSettingsSection: View {
             Section {
                 FocusChimeToggle()
                 if chimeEnabled {
+                    // Mac'te deger etiketin dibinde, oklar satirin obur ucunda
+                    // kaliyordu; diger satirlar gibi deger ve denetim sagda.
+                    #if os(macOS)
+                    LabeledContent("Every") {
+                        HStack(spacing: 8) {
+                            Text(String(localized: "\(interval) min of work", bundle: .app)).monospacedDigit()
+                            Stepper("Every", value: $interval, in: 1...120)
+                                .labelsHidden()
+                                .accessibilityValue("\(interval) minutes of work")
+                        }
+                    }
+                    #else
                     Stepper(value: $interval.hapticSelection($selectionFeedback), in: 1...120) {
                         LabeledContent("Every", value: String(localized: "\(interval) min of work", bundle: .app))
                     }
                     .accessibilityValue("\(interval) minutes of work")
+                    #endif
                     Picker("Sound", selection: Binding(get: {
                         FocusChimeSound.selected(sound).rawValue
                     }, set: { selection in
@@ -40,16 +53,22 @@ struct FocusSettingsSection: View {
                     Button("Preview", systemImage: "speaker.wave.2") {
                         chime.preview(sound: sound)
                     }
-                    VStack(alignment: .leading) {
-                        LabeledContent("Volume", value: FocusChimeVolume.clamped(volume).formatted(
-                            .percent.precision(.fractionLength(0)).rounded(rule: .toNearestOrAwayFromZero)))
-                        Slider(value: Binding(get: { FocusChimeVolume.clamped(volume) }, set: {
-                            volume = FocusChimeVolume.clamped($0)
-                            chime.updatePlaybackVolume()
-                        }), in: FocusChimeVolume.range, step: 0.01)
-                        .accessibilityLabel("Chime volume")
-                        .accessibilityValue("\(Int((FocusChimeVolume.clamped(volume) * 100).rounded())) percent")
+                    // Mac'te kaydirici bos etiket sutununu atlayip satirin yarisina
+                    // sikisiyordu; tek satirda etiket, kaydirici ve yuzde.
+                    #if os(macOS)
+                    LabeledContent("Volume") {
+                        HStack(spacing: 10) {
+                            chimeVolumeSlider.labelsHidden().frame(width: 220)
+                            Text(chimeVolumeText).monospacedDigit()
+                                .frame(width: 44, alignment: .trailing)
+                        }
                     }
+                    #else
+                    VStack(alignment: .leading) {
+                        LabeledContent("Volume", value: chimeVolumeText)
+                        chimeVolumeSlider
+                    }
+                    #endif
                     if chime.needsSystemSettings {
                         Button("Open notification settings", systemImage: "gear") {
                             if let url = SystemSettings.notifications { openURL(url) }
@@ -66,7 +85,11 @@ struct FocusSettingsSection: View {
                         Text(chime.permissionText)
                         if let error = chime.errorMessage { Text(error).foregroundStyle(.red) }
                     }
+                    #if os(macOS)
+                    Text("A chime after every interval of worked time; pauses do not count. Volume applies while Clockin is open.")
+                    #else
                     Text("A chime after every interval of worked time; pauses do not count. Volume applies while Clockin is open. In the background, iOS plays notification sounds at the system volume and follows silent mode and Focus.")
+                    #endif
                     if chimeEnabled && radio.isStarted {
                         Text("While Focus radio is playing, chimes remain audible in silent mode.")
                     }
@@ -100,10 +123,19 @@ struct FocusSettingsSection: View {
                     Spacer()
                     FocusRadioButtons(radio: radio)
                 }
+                // Mac'te secici kendi olcusune sikisip satirin ortasinda,
+                // kaydirici da bos etiket sutununun saginda kaliyordu.
+                #if os(macOS)
+                LabeledContent("Station") { FocusRadioStationPicker(radio: radio).labelsHidden() }
+                #else
                 FocusRadioStationPicker(radio: radio)
+                #endif
                 HStack(spacing: 10) {
                     Image(systemName: "speaker.fill").foregroundStyle(.secondary)
                     Slider(value: $radio.volume, in: 0...1)
+                        #if os(macOS)
+                        .labelsHidden()
+                        #endif
                         .accessibilityLabel("Radio volume")
                         .accessibilityValue("\(Int(radio.volume * 100)) percent")
                     Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
@@ -115,6 +147,20 @@ struct FocusSettingsSection: View {
                 Text("\(radio.station.description). Streams over the internet and keeps playing with the screen locked. Pin it to Today for station, playback and volume controls.")
             }
         }
+    }
+
+    private var chimeVolumeText: String {
+        FocusChimeVolume.clamped(volume).formatted(
+            .percent.precision(.fractionLength(0)).rounded(rule: .toNearestOrAwayFromZero))
+    }
+
+    private var chimeVolumeSlider: some View {
+        Slider(value: Binding(get: { FocusChimeVolume.clamped(volume) }, set: {
+            volume = FocusChimeVolume.clamped($0)
+            chime.updatePlaybackVolume()
+        }), in: FocusChimeVolume.range, step: 0.01)
+        .accessibilityLabel("Chime volume")
+        .accessibilityValue("\(Int((FocusChimeVolume.clamped(volume) * 100).rounded())) percent")
     }
 
     private var radioStatus: String {
