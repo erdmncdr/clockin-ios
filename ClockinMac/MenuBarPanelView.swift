@@ -29,7 +29,12 @@ struct MenuBarPanelView: View {
     @ObservedObject private var celebrations = CelebrationCenter.shared
     @ObservedObject private var nudges = NudgeController.shared
     @State private var now = Date()
+    #if DEBUG
+    // Review fixture: `--panel-discard` opens the panel on its discard question.
+    @State private var confirmingDiscard = MacReviewFixture.has("--panel-discard")
+    #else
     @State private var confirmingDiscard = false
+    #endif
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     private var theme: ClockinPalette { ClockinThemeChoice.selected(themeRaw).palette(font: .selected(fontRaw)) }
     private var paused: Bool { store.running?.isPaused == true }
@@ -182,17 +187,21 @@ struct MenuBarPanelView: View {
             if dailyGoalHours > 0 {
                 let duration = store.todayDuration(at: now)
                 let goal = dailyGoalHours * 3600
+                // Above its bar: right under the month it read as monthly progress.
+                Text(duration >= goal ? String(localized: "Daily goal reached", bundle: .app) : String(localized: "\(DurationText.compact(max(0, goal - duration))) to daily goal", bundle: .app))
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
                 ProgressView(value: min(1, max(0, duration / goal)))
                     .progressViewStyle(PanelGoalStyle(accent: theme.accent))
                     .accessibilityLabel("Daily goal")
                     .accessibilityValue("\(DurationText.compact(duration)) of \(DurationText.compact(goal))")
-                Text(duration >= goal ? String(localized: "Daily goal reached", bundle: .app) : String(localized: "\(DurationText.compact(max(0, goal - duration))) to daily goal", bundle: .app))
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
             }
         }
         .padding(10)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 9))
     }
+
+    /// The row under the main buttons, equal in every state.
+    private static let secondaryRowHeight: CGFloat = 20
 
     private var primaryActions: some View {
         VStack(spacing: 10) {
@@ -204,7 +213,7 @@ struct MenuBarPanelView: View {
                 // not resize under the pointer when you clock in or out.
                 Text(lastSessionSummary)
                     .font(.system(size: 11)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 26)
+                    .frame(maxWidth: .infinity, minHeight: Self.secondaryRowHeight)
                     .lineLimit(1)
             } else {
                 HStack(spacing: 10) {
@@ -222,15 +231,18 @@ struct MenuBarPanelView: View {
                         Text("Discard this session?").foregroundStyle(.secondary)
                         Spacer(minLength: 0)
                         Button("Discard", role: .destructive) { change { store.cancelRunning() } }
-                            .buttonStyle(.borderless)
+                            .foregroundStyle(.red)
                             .accessibilityLabel("Discard current session without saving")
                         Button("Keep") { change { confirmingDiscard = false } }
+                            .foregroundStyle(.secondary)
                             .accessibilityLabel("Keep current session")
                     }
                     .buttonStyle(.borderless)
+                    .frame(minHeight: Self.secondaryRowHeight)
                 } else {
                     Button("Cancel session") { change { confirmingDiscard = true } }
                         .buttonStyle(.borderless).foregroundStyle(.secondary)
+                        .frame(minHeight: Self.secondaryRowHeight)
                         .accessibilityLabel("Cancel session, asks for confirmation")
                 }
             }
@@ -247,7 +259,7 @@ struct MenuBarPanelView: View {
             }
             Spacer(minLength: 0)
             if previewSolidBackground {
-                Image(systemName: "ellipsis").frame(width: 24, height: 20)
+                Image(systemName: "ellipsis").frame(width: 24, height: 20, alignment: .trailing)
                     .accessibilityLabel("More Clockin options")
             } else {
             Menu {
@@ -260,7 +272,7 @@ struct MenuBarPanelView: View {
                 Divider()
                 Button("Quit Clockin", action: actions.quit)
             } label: {
-                Image(systemName: "ellipsis").frame(width: 24, height: 20)
+                Image(systemName: "ellipsis").frame(width: 24, height: 20, alignment: .trailing)
             }
             .menuIndicator(.hidden).menuStyle(.button).buttonStyle(.borderless).fixedSize()
             .accessibilityLabel("More Clockin options").help("More Clockin options")
