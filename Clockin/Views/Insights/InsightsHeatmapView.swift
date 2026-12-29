@@ -140,6 +140,9 @@ struct InsightsHeatmapView: View {
                                 Color.black
                             }
                         }
+                        #if os(macOS)
+                        .modifier(MacChartFocusRing())
+                        #endif
                     }
                 }
                 .onAppear {

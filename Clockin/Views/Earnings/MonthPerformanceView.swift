@@ -40,6 +40,7 @@ struct MonthPerformanceView: View {
                 }
                 #if os(macOS)
                 .modifier(MacPeriodNavigation(onPage: onPage))
+                .modifier(MacChartFocusRing())
                 #endif
                 Text("Hours: daily bars and cumulative solid line.")
                     .font(.caption2).foregroundStyle(.secondary)

@@ -53,6 +53,7 @@ struct InsightsAggregateHeatmapView: View {
                             proxy.scrollTo(next.id, anchor: .center)
                         }
                     })
+                    .modifier(MacChartFocusRing())
                     #endif
                 }
                 .onAppear {

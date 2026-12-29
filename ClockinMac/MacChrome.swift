@@ -126,3 +126,23 @@ struct MacTabBarFade: View {
             .accessibilityHidden(true)
     }
 }
+
+/// A thin rounded outline for a chart that takes the arrow keys. The system
+/// ring is a thick square box that touches the first and last column.
+struct MacChartFocusRing: ViewModifier {
+    @Environment(\.palette) private var palette
+    @Environment(\.controlActiveState) private var windowState
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focused($focused)
+            .focusEffectDisabled()
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(palette.accent.opacity(focused && windowState == .key ? 0.45 : 0), lineWidth: 1)
+                    .padding(-3)
+                    .allowsHitTesting(false)
+            }
+    }
+}

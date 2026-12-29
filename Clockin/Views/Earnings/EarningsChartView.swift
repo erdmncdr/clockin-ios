@@ -108,6 +108,7 @@ struct EarningsChartView: View {
             .clipped()
             #if os(macOS)
             .modifier(MacPeriodNavigation(enabled: range != .all, onPage: onPage))
+            .modifier(MacChartFocusRing())
             .accessibilityLabel("Earnings chart")
             .accessibilityHint("Use Left and Right arrow keys to change period.")
             #endif
