@@ -70,7 +70,12 @@ struct InsightsBadgesView: View {
             }
             .id(tier)
         }
+        // The Mac page's other cards keep 16 points; the titles line up down the page.
+        #if os(macOS)
+        .padding(16).card(palette)
+        #else
         .padding(14).card(palette)
+        #endif
         .hapticFeedback(.selection,trigger:tier)
         .hapticFeedback(.selection,trigger:selectedBadge?.id) { _,new in new != nil }
         .celebrationBlocked(by: selectedBadge != nil)
@@ -78,6 +83,18 @@ struct InsightsBadgesView: View {
             InsightsBadgeDetail(badge:badges.first { $0.id == selected.id } ?? selected)
                 .macSheetFrame(width: 480, height: 560)
         }
+        #if DEBUG
+        // Review fixture: `--badge-tier N` opens a tier, `--badge-detail earned|locked`
+        // opens the first such mission of it.
+        .onAppear {
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "--badge-tier"), args.indices.contains(i + 1),
+               let wanted = Int(args[i + 1]).flatMap(BadgeTier.init(rawValue:)) { tier = wanted }
+            if let i = args.firstIndex(of: "--badge-detail"), args.indices.contains(i + 1) {
+                selectedBadge = items.first { $0.unlocked == (args[i + 1] != "locked") }
+            }
+        }
+        #endif
         .task(id:tier) {
             var reset = Transaction()
             reset.disablesAnimations = true
@@ -194,6 +211,7 @@ private struct InsightsBadgeDetail: View {
             .background(palette.background).navigationTitle("Mission").inlineNavigationTitle()
             .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .macSheetScrollMargins()
         .tint(badge.tier.tint).fontDesign(palette.fontDesign).presentationDetents([.large])
         .task(id:replay) {
             var reset = Transaction()
