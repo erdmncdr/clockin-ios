@@ -62,8 +62,11 @@ struct TimecardImportView: View {
                     Section("Import result") {
                         Text(message)
                             .textSelection(.enabled)
+                        // Mac'te ayni dugme sayfanin altinda zaten var.
+                        #if os(iOS)
                         Button("Done") { dismiss() }
                             .buttonStyle(PrimaryActionButtonStyle(palette: palette))
+                        #endif
                     }
                     .listRowBackground(palette.surface)
                 }
@@ -127,16 +130,69 @@ struct TimecardImportView: View {
         .hapticFeedback(.destructiveConfirmation, trigger: showsDeleteConfirmation) { _, new in new }
         // Ayarlar'dan da yeniden ice aktarma uyarisindan da ayni olcude acilir;
         // onizleme satirlari genislige ihtiyac duyar.
-        .macPreferredSheetSize(width: 620, height: 640)
+        .macPreferredSheetSize(width: 620, height: isFinished ? 180 : 668)
+        #if DEBUG && os(macOS)
+        .task { applyReviewFixture() }
+        #endif
+    }
+
+    #if DEBUG && os(macOS)
+    /// Review fixture: `--import-phase text|error|review|result` fills the
+    /// import with invented rows. Nothing is saved.
+    private func applyReviewFixture() {
+        guard let name = MacReviewFixture.value("--import-phase"), MacReviewFixture.store != nil else { return }
+        if name == "result" {
+            phase = .result(String(localized: "Import finished.", bundle: .app))
+            return
+        }
+        let days = store.sessions.suffix(3)
+        guard name != "error", let first = days.first, let last = days.last else {
+            text = "Clockin"
+            // After the text change, which clears an earlier error.
+            Task { reviewText() }
+            return
+        }
+        let format = Date.FormatStyle(locale: Locale(identifier: "en_US_POSIX"))
+        text = [first.start, last.start].map { day in
+            let label = day.formatted(format.weekday(.wide).month(.wide).day())
+            return "\(label.replacingOccurrences(of: ",", with: "")) Approved Project 09:00 11:45"
+        }.joined(separator: "\n")
+        if name == "review" { reviewText() }
+    }
+    #endif
+
+    private var isFinished: Bool {
+        if case .result = phase { true } else { false }
     }
 
     @ViewBuilder private var sourceSections: some View {
+        #if os(macOS)
+        // Altta kalan hata, sayfa acildigi gibi dururken gorunmuyordu.
+        errorSection
+        #endif
         Section {
+            #if os(macOS)
+            // Tek bir tanitim; satir cizgisi basligi metninden ayiriyordu.
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: "doc.text.magnifyingglass")
+                    .font(.title3)
+                    .foregroundStyle(palette.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Review before importing").font(.headline)
+                    Text("Choose a CSV file or paste timecards. You can review new entries, corrections, and duplicates before saving anything.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+            #else
             Label("Review before importing", systemImage: "doc.text.magnifyingglass")
                 .font(.headline)
             Text("Choose a CSV file or paste timecards. You can review new entries, corrections, and duplicates before saving anything.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            #endif
         }
         .listRowBackground(palette.surface)
 
@@ -171,10 +227,17 @@ struct TimecardImportView: View {
                     }
                 }
             }
+            #if os(iOS)
             .buttonBorderShape(.capsule)
+            #endif
             TextEditor(text: $text)
                 .font(.body.monospaced())
+                #if os(macOS)
+                .frame(height: 130)
+                .scrollIndicators(text.isEmpty ? .never : .automatic)
+                #else
                 .frame(minHeight: 180)
+                #endif
                 .scrollContentBackground(.hidden)
                 .focused($isEditingText)
                 .autocorrectionDisabled()
@@ -192,6 +255,12 @@ struct TimecardImportView: View {
         }
         .listRowBackground(palette.surface)
 
+        #if os(iOS)
+        errorSection
+        #endif
+    }
+
+    @ViewBuilder private var errorSection: some View {
         if let errorMessage {
             Section {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
@@ -247,19 +316,35 @@ struct TimecardImportView: View {
         leftoverSections(review)
 
         Section {
-            Button(importButtonTitle(review)) {
-                requestConfirmation(review)
+            #if os(macOS)
+            HStack(spacing: 10) {
+                changeSourceButton
+                importButton(review)
             }
-            .buttonStyle(PrimaryActionButtonStyle(palette: palette))
-            .buttonPressHaptic(false)
-            .disabled(!canImport(review))
-            Button("Change source") {
-                phase = .source
-                errorMessage = nil
-            }
-            .buttonStyle(SecondaryActionButtonStyle(palette: palette))
+            .padding(.vertical, 4)
+            #else
+            importButton(review)
+            changeSourceButton
+            #endif
         }
         .listRowBackground(palette.surface)
+    }
+
+    private func importButton(_ review: TimecardImportReview) -> some View {
+        Button(importButtonTitle(review)) {
+            requestConfirmation(review)
+        }
+        .buttonStyle(PrimaryActionButtonStyle(palette: palette))
+        .buttonPressHaptic(false)
+        .disabled(!canImport(review))
+    }
+
+    private var changeSourceButton: some View {
+        Button("Change source") {
+            phase = .source
+            errorMessage = nil
+        }
+        .buttonStyle(SecondaryActionButtonStyle(palette: palette))
     }
 
     /// Dosyanin kapsadigi donemde duran, dosyada karsiligi olmayan kendi
@@ -271,7 +356,7 @@ struct TimecardImportView: View {
             Picker("Period", selection: $scope.hapticSelection($selectionFeedback)) {
                 ForEach(ImportScope.allCases) { Text($0.title).tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden()
+            .modifier(ImportChoiceStyle())
             if !review.allowsDeletions {
                 Text("Deletion is disabled for incomplete timecards.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -284,7 +369,7 @@ struct TimecardImportView: View {
                 Picker("These entries", selection: $leftoverAction.hapticSelection($selectionFeedback)) {
                     ForEach(LeftoverAction.allCases) { Text($0.title).tag($0) }
                 }
-                .pickerStyle(.segmented).labelsHidden()
+                .modifier(ImportChoiceStyle())
                 .disabled(!review.allowsDeletions)
                 if review.allowsDeletions && leftoverAction == .deleteAll {
                     Label("\(review.leftovers.count) entries will be deleted. This cannot be undone.",
@@ -329,7 +414,7 @@ struct TimecardImportView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(session.start.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.formatLocale)))
                     .font(.subheadline.weight(.medium))
-                Text("\(DurationText.compact(session.duration)) · \(SessionDisplay.note(session).isEmpty ? "No note" : SessionDisplay.note(session))")
+                Text("\(DurationText.compact(session.duration)) · \(SessionDisplay.note(session).isEmpty ? String(localized: "No note", bundle: .app) : SessionDisplay.note(session))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -412,13 +497,19 @@ struct TimecardImportView: View {
         }
     }
 
+    #if os(macOS)
+    private static let rowAlignment = VerticalAlignment.firstTextBaseline
+    #else
+    private static let rowAlignment = VerticalAlignment.top
+    #endif
+
     private func selectableRow(_ item: ImportComparisonItem) -> some View {
         let isOn = !excluded.contains(item.id)
         return Button {
             if isOn { excluded.insert(item.id) } else { excluded.remove(item.id) }
             selectionFeedback.send(.selection)
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: Self.rowAlignment, spacing: 12) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isOn ? palette.accent : .secondary)
@@ -522,6 +613,18 @@ struct TimecardImportView: View {
     }
 }
 
+/// Mac'te etiket solda, secenekler satirin sonunda; etiketsiz iki denetim
+/// farkli genislikte sola yasliydi.
+private struct ImportChoiceStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.pickerStyle(.segmented)
+        #else
+        content.pickerStyle(.segmented).labelsHidden()
+        #endif
+    }
+}
+
 private struct TimecardImportItemRow: View {
     let item: ImportComparisonItem
 
@@ -530,8 +633,18 @@ private struct TimecardImportItemRow: View {
             Text(SessionDisplay.timecardEntry)
                 .font(.headline)
             if let old = item.localMatch {
+                #if os(macOS)
+                // Genis sayfada eski ve yeni saatler yan yana karsilastirilir.
+                HStack(alignment: .top, spacing: 16) {
+                    times("Existing Clockin entry", session: old)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    times("Incoming correction", session: item.session)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                #else
                 times("Existing Clockin entry", session: old)
                 times("Incoming correction", session: item.session)
+                #endif
             } else {
                 times(item.kind == .duplicate ? "Skipped duplicate" : "New entry", session: item.session)
             }

@@ -8907,6 +8907,16 @@
         }
       }
     },
+    "No note": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not yok"
+          }
+        }
+      }
+    },
     "No notification slots available. Reopen Clockin later to try again.": {
       "localizations": {
         "tr": {

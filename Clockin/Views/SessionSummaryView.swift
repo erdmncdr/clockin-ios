@@ -45,6 +45,8 @@ struct SessionSummaryView: View {
         .scrollBounceBehavior(.basedOnSize)
         .background(palette.background)
         .presentationDetents([.medium])
+        // Icerik kadar: 560x680'lik sayfanin alt yarisi bos kaliyordu.
+        .macPreferredSheetSize(width: 440, height: mascotEnabled ? 382 : 266)
     }
 
     private func metric(_ title: LocalizedStringKey, _ value: String) -> some View {

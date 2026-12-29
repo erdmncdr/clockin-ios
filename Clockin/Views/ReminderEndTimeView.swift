@@ -42,6 +42,7 @@ struct ReminderEndTimeView: View {
                         }
                     }
                 }
+                .macPreferredSheetSize(width: 440, height: errorMessage == nil ? 130 : 190)
             }
         }
         .hapticFeedback(sessionFeedback)

@@ -8,9 +8,16 @@ struct TimerLogRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(entry.action.title).fontWeight(.medium)
                 Spacer()
-                Text(entry.date.formatted(.relative(presentation: .named).locale(AppLanguage.formatLocale)))
-                Text(entry.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened,
-                                                          locale: AppLanguage.formatLocale)))
+                Group {
+                    Text(entry.date.formatted(.relative(presentation: .named).locale(AppLanguage.formatLocale)))
+                    Text(entry.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened,
+                                                              locale: AppLanguage.formatLocale)))
+                        .monospacedDigit()
+                }
+                // Islem satirin basligi; zamani onunla yarismaz.
+                #if os(macOS)
+                .foregroundStyle(.secondary)
+                #endif
             }
             Text(entry.origin.title).foregroundStyle(.secondary)
             if let provenance = entry.provenance, let wasRunning = entry.wasRunning {

@@ -102,7 +102,7 @@ struct DashboardView: View {
         .onAppear {
             appeared = true
             #if DEBUG
-            // Review fixture: `--open-sheet settings|customize|entry|companion|start`.
+            // Review fixture: `--open-sheet settings|customize|entry|companion|start|summary|edit|reminder`.
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "--open-sheet"), args.indices.contains(i + 1) {
                 switch args[i + 1] {
@@ -116,6 +116,9 @@ struct DashboardView: View {
                 case "entry": sheet = .newEntry
                 case "companion": sheet = .companion
                 case "start": sheet = .manualStart
+                case "summary": sheet = store.sessions.last.map { .summary($0) }
+                case "edit": sheet = store.sessions.last.map { .edit($0) }
+                case "reminder": sheet = store.running.map { .reminderEnd($0) }
                 default: break
                 }
             }

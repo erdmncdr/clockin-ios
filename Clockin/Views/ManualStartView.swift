@@ -114,6 +114,6 @@ struct ManualStartView: View {
         .tint(palette.accent)
         .fontDesign(palette.fontDesign)
         .preferredColorScheme(palette.colorScheme)
-        .macPreferredSheetSize(width: 480, height: 510)
+        .macPreferredSheetSize(width: 480, height: 488)
     }
 }

@@ -58,7 +58,7 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
 
     func applyPreset(_ mode: String) {
         guard let panel else { return }
-        let size = savedSize(for: mode) ?? defaultSize(for: mode)
+        let size = savedSize(for: mode) ?? Self.defaultSize(for: mode)
         var frame = panel.frame
         frame.origin.y += frame.height - size.height
         frame.size = size
@@ -85,7 +85,7 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Default sizes remain in points; existing per-layout sizes take precedence.
-    private func defaultSize(for mode: String) -> NSSize {
+    static func defaultSize(for mode: String) -> NSSize {
         let base: NSSize = switch mode {
         case "Compact": NSSize(width: 246, height: 72)
         case "Goal": NSSize(width: 300, height: 116)
@@ -120,7 +120,7 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
 
     private func makePanel(store: ClockStore) -> NSPanel {
         let savedMode = UserDefaults.standard.string(forKey: "Clockin.PinnedMode") ?? "Money"
-        let initialSize = defaultSize(for: savedMode)
+        let initialSize = Self.defaultSize(for: savedMode)
         let panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: initialSize),
             styleMask: [.borderless, .nonactivatingPanel, .resizable],
@@ -207,7 +207,7 @@ struct PinnedTimerView: View {
         // Drag any empty part to move the panel.
         .background(PinnedWindowDragArea())
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(theme.surfaceStroke))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(theme.surfaceStroke))
         .overlay(alignment: .bottomTrailing) {
             // Drag the corner to resize.
             Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -223,15 +223,16 @@ struct PinnedTimerView: View {
 
     private var compactContent: some View {
         HStack(spacing: 12) {
-            Circle()
-                .fill(store.running == nil ? Color.secondary : (store.running?.isPaused == true ? .orange : theme.accent))
-                .frame(width: 8, height: 8)
-
-
             VStack(alignment: .leading, spacing: 2) {
-                Text(store.running == nil ? String(localized: "Ready", bundle: .app) : (store.running?.isPaused == true ? String(localized: "Paused", bundle: .app) : String(localized: "Clocked in", bundle: .app)))
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(.secondary)
+                // The dot sits beside its label, as in the other layouts.
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(store.running == nil ? Color.secondary : (store.running?.isPaused == true ? .orange : theme.accent))
+                        .frame(width: 7, height: 7)
+                    Text(store.running == nil ? String(localized: "Ready", bundle: .app) : (store.running?.isPaused == true ? String(localized: "Paused", bundle: .app) : String(localized: "Clocked in", bundle: .app)))
+                        .font(.system(size: 9, weight: .black, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
 
                 MacRollingText(DurationText.clock(store.elapsed(at: now)), value: store.elapsed(at: now),
                             size: 23, weight: .medium, design: .monospaced)
@@ -293,7 +294,13 @@ struct PinnedTimerView: View {
         let day = store.todayDuration(at: now) / 3600
         let month = store.monthDuration(at: now) / 3600
         return VStack(alignment: .leading, spacing: 9) {
-            HStack { Image(systemName: "target").foregroundStyle(theme.accent); Text("Goals").font(.system(size: 9, weight: .black)); Spacer(); Text(DurationText.clock(store.elapsed(at: now))).font(.system(size: 14, design: .monospaced)) }
+            HStack(spacing: 7) {
+                Image(systemName: "target").font(.system(size: 11)).foregroundStyle(theme.accent)
+                Text("Goals").font(.system(size: 9, weight: .black)).foregroundStyle(.secondary)
+                Spacer()
+                MacRollingText(DurationText.clock(store.elapsed(at: now)), value: store.elapsed(at: now),
+                            size: 14, weight: .medium, design: .monospaced)
+            }
             goalGauge(String(localized: "Today", bundle: .app), value: day, goal: dailyGoalHours)
             goalGauge(String(localized: "Month", bundle: .app), value: month, goal: monthlyGoalHours)
         }
@@ -329,7 +336,7 @@ struct PinnedTimerView: View {
             HStack {
                 Text("\(perHour.money(code: store.currencyCode))/h")
                 Spacer()
-                Text("Today \(hoursText(day))").foregroundStyle(theme.secondary)
+                Text("Today \(hoursText(day))").foregroundStyle(.secondary)
             }
             .font(.system(size: 9, weight: .semibold, design: .monospaced))
             HStack(spacing: 6) {
