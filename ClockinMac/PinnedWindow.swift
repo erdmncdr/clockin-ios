@@ -58,7 +58,7 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
 
     func applyPreset(_ mode: String) {
         guard let panel else { return }
-        let size = savedSize(for: mode) ?? defaultSize(for: mode)
+        let size = savedSize(for: mode) ?? Self.defaultSize(for: mode)
         var frame = panel.frame
         frame.origin.y += frame.height - size.height
         frame.size = size
@@ -85,7 +85,7 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Default sizes remain in points; existing per-layout sizes take precedence.
-    private func defaultSize(for mode: String) -> NSSize {
+    static func defaultSize(for mode: String) -> NSSize {
         let base: NSSize = switch mode {
         case "Compact": NSSize(width: 246, height: 72)
         case "Goal": NSSize(width: 300, height: 116)
@@ -120,7 +120,7 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
 
     private func makePanel(store: ClockStore) -> NSPanel {
         let savedMode = UserDefaults.standard.string(forKey: "Clockin.PinnedMode") ?? "Money"
-        let initialSize = defaultSize(for: savedMode)
+        let initialSize = Self.defaultSize(for: savedMode)
         let panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: initialSize),
             styleMask: [.borderless, .nonactivatingPanel, .resizable],

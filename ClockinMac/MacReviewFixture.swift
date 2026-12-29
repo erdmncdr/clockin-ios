@@ -8,6 +8,9 @@ import SwiftUI
 /// `--progress-section goals|reports|badges` opens a part of Progress.
 /// `--then-section today|history|progress` moves there two seconds after launch, as a click would.
 /// `--panel-window` shows the menu bar panel in a plain window, on the sample data.
+/// `--pinned-window` shows the pinned timer the same way; pick the layout with
+/// `-Clockin.PinnedMode Money|Compact|Goal|All|Total`.
+/// `--desk-window` shows desk mode in a window instead of full screen; add `--desk-summary` for its summary.
 /// `--expand-days` opens History's days. `--scroll-bottom` starts at the end of a page.
 @MainActor
 enum MacReviewFixture {
@@ -28,6 +31,27 @@ enum MacReviewFixture {
     }
 
     private static var panelWindow: NSWindow?
+    private static var extraWindows: [NSWindow] = []
+
+    /// A plain window on the sample data, sized like the real one.
+    private static func present(_ view: some View, size: NSSize, titled: Bool) {
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: 60, y: 80), size: size),
+                              styleMask: titled ? [.titled, .closable, .resizable] : [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        if !titled {
+            window.isOpaque = false
+            window.backgroundColor = .clear
+        }
+        let host = NSHostingView(rootView: view
+            .environmentObject(store ?? SharedStore.clock)
+            .environmentObject(SharedStore.exchangeRates)
+            .environmentObject(FocusRadioController.shared))
+        host.sizingOptions = []
+        window.contentView = host
+        window.orderFrontRegardless()
+        extraWindows.append(window)
+    }
 
     static func runAfterLaunch() {
         if let name = value("--then-section") {
@@ -37,6 +61,16 @@ enum MacReviewFixture {
                 case "progress": MacNavigation.shared.section = .progress
                 default: MacNavigation.shared.section = .today
                 }
+            }
+        }
+        if extraWindows.isEmpty, let store {
+            if has("--pinned-window") {
+                let mode = UserDefaults.standard.string(forKey: "Clockin.PinnedMode") ?? "Money"
+                present(PinnedTimerView(), size: PinnedWindowController.defaultSize(for: mode), titled: false)
+            }
+            if has("--desk-window") {
+                present(MacDeskModeContent(summary: has("--desk-summary") ? store.sessions.last : nil),
+                        size: NSSize(width: 1280, height: 760), titled: true)
             }
         }
         guard has("--panel-window"), panelWindow == nil else { return }

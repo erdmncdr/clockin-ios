@@ -95,10 +95,10 @@ private final class DeskWindow: NSWindow {
     }
 }
 
-private struct MacDeskModeContent: View {
+struct MacDeskModeContent: View {
     @AppStorage("Clockin.Theme") private var themeRaw = ClockinThemeChoice.carbon.rawValue
     @AppStorage(ClockinFontChoice.preferenceKey) private var fontRaw = ClockinFontChoice.system.rawValue
-    @State private var summary: WorkSession?
+    @State var summary: WorkSession?
     private var palette: ClockinPalette { ClockinThemeChoice.selected(themeRaw).palette(font: .selected(fontRaw)) }
 
     var body: some View {

@@ -128,7 +128,34 @@ struct TimecardImportView: View {
         // Ayarlar'dan da yeniden ice aktarma uyarisindan da ayni olcude acilir;
         // onizleme satirlari genislige ihtiyac duyar.
         .macPreferredSheetSize(width: 620, height: 640)
+        #if DEBUG && os(macOS)
+        .task { applyReviewFixture() }
+        #endif
     }
+
+    #if DEBUG && os(macOS)
+    /// Review fixture: `--import-phase text|error|review|result` fills the
+    /// import with invented rows. Nothing is saved.
+    private func applyReviewFixture() {
+        guard let name = MacReviewFixture.value("--import-phase"), MacReviewFixture.store != nil else { return }
+        if name == "result" {
+            phase = .result(String(localized: "Import finished.", bundle: .app))
+            return
+        }
+        let days = store.sessions.suffix(3)
+        guard name != "error", let first = days.first, let last = days.last else {
+            text = "Clockin"
+            reviewText()
+            return
+        }
+        let format = Date.FormatStyle(locale: Locale(identifier: "en_US_POSIX"))
+        text = [first.start, last.start].map { day in
+            let label = day.formatted(format.weekday(.wide).month(.wide).day())
+            return "\(label.replacingOccurrences(of: ",", with: "")) Approved Project 09:00 11:45"
+        }.joined(separator: "\n")
+        if name == "review" { reviewText() }
+    }
+    #endif
 
     @ViewBuilder private var sourceSections: some View {
         Section {
