@@ -8,6 +8,10 @@ struct InsightsView: View {
     @AppStorage("Clockin.GoalDailyHours") private var dailyGoalHours = 0.0
     @AppStorage("Clockin.GoalMonthlyHours") private var monthlyGoalHours = 0.0
     @State private var shareSnapshot: StatsShareSnapshot?
+    #if os(macOS)
+    /// Set by the share button in Progress' header row.
+    @Binding var shareRequested: Bool
+    #endif
 
     private var snapshot: InsightsSnapshot? {
         #if DEBUG && os(macOS)
@@ -24,20 +28,29 @@ struct InsightsView: View {
             }
         }
         .background(palette.background)
+        #if os(macOS)
+        .onChange(of: shareRequested) { _, requested in
+            guard requested else { return }
+            shareRequested = false
+            share()
+        }
+        #else
         .toolbar {
             ToolbarItem(placement: .trailingBar) {
-                Button {
-                    shareSnapshot = StatsShareSnapshot(store: store, dailyGoal: dailyGoalHours,
-                                                       monthlyGoal: monthlyGoalHours)
-                } label: { Image(systemName: "square.and.arrow.up") }
-                .accessibilityLabel("Share stats")
+                Button(action: share) { Image(systemName: "square.and.arrow.up") }
+                    .accessibilityLabel("Share stats")
             }
         }
+        #endif
         .celebrationBlocked(by: shareSnapshot != nil)
         .sheet(item: $shareSnapshot) { snapshot in
             ShareStatsView(snapshot: snapshot)
                 .macSheetFrame(width: 680, height: 660)
         }
+    }
+
+    private func share() {
+        shareSnapshot = StatsShareSnapshot(store: store, dailyGoal: dailyGoalHours, monthlyGoal: monthlyGoalHours)
     }
 
     private func reportsContent(_ stats: InsightsSnapshot, now: Date) -> some View {
@@ -62,7 +75,7 @@ struct InsightsView: View {
             metric("Previous 7 days", value: DurationText.compact(stats.previousWeek))
             if stats.previousWeek > 0 {
                 let change = (stats.recentWeek - stats.previousWeek) / stats.previousWeek
-                metric("Change", value: change.formatted(.percent.precision(.fractionLength(0)).locale(AppLanguage.formatLocale)))
+                metric("Change", value: signedPercent(change))
             }
             Divider()
             metric("This month", value: DurationText.compact(stats.monthDuration))
@@ -86,7 +99,7 @@ struct InsightsView: View {
             metric("Average earnings / hour", value: stats.hourlyEarnings.money(code: store.currencyCode))
             metric("Last 30 days", value: DurationText.compact(stats.recentMonth))
             metric("Preceding 30 days", value: DurationText.compact(stats.previousMonth))
-            metric("30-day trend", value: String(format: "%+.0f%%", stats.monthTrend * 100))
+            metric("30-day trend", value: signedPercent(stats.monthTrend))
             Divider()
             metric("Best completed day", value: DurationText.compact(stats.bestDayDuration))
             if let day = stats.bestDay {
@@ -97,6 +110,12 @@ struct InsightsView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(16).card(palette)
+    }
+
+    /// Both trends read alike, with the sign and in the language's own order.
+    private func signedPercent(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false))
+            .locale(AppLanguage.formatLocale))
     }
 
     private func metric(_ title: LocalizedStringKey, value: String) -> some View {

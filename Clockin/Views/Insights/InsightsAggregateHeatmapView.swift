@@ -29,7 +29,12 @@ struct InsightsAggregateHeatmapView: View {
                             if let last = periods.last { proxy.scrollTo(last.id, anchor: .trailing) }
                         }
                     }
-                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    .font(.subheadline.weight(.semibold))
+                    #if os(macOS)
+                    .controlSize(.small)
+                    #else
+                    .frame(minHeight: 44)
+                    #endif
                     ScrollView(.horizontal) {
                         LazyHStack(alignment: .top, spacing: 8) {
                             ForEach(periods) { period in

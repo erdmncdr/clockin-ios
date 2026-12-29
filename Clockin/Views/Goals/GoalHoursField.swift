@@ -31,6 +31,14 @@ struct GoalHoursField: View {
                     .padding(.vertical, 6)
                     .padding(.horizontal, 8)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    #if os(macOS)
+                    // The system bezel drew a second box inside this one.
+                    .textFieldStyle(.plain)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+                    }
+                    #endif
                     .focused($focusedField, equals: field)
                     .decimalInputRegion(active: focusedField != nil)
                     .accessibilityLabel("\(Text(title)) goal in hours")
@@ -51,11 +59,13 @@ struct GoalHoursField: View {
                     .labelsHidden()
                     .decimalInputRegion(active: focusedField != nil)
             }
+            #if os(iOS)
             if isFocused {
                 // Klavye araci sekmede ilk odakta cikmiyordu; Done alanin altinda durur.
                 Button("Done") { focusedField = nil }
                     .font(.subheadline.weight(.semibold))
             }
+            #endif
         }
         .hapticFeedback(selectionFeedback)
         .onAppear { text = Self.format(hours) }

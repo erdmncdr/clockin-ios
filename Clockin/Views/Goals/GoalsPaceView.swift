@@ -81,7 +81,11 @@ struct GoalsPaceView: View {
     private func summary(_ plan: MonthlyWorkPlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(plan.today.formatted(.dateTime.locale(AppLanguage.formatLocale).month(.wide).year()).uppercased(with: .current))
+                #if os(macOS)
+                .font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.secondary)
+                #else
                 .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                #endif
             Text(DurationText.compact(plan.monthWorked))
                 .font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
                 .accessibilityLabel("Worked this month: \(DurationText.compact(plan.monthWorked))")
@@ -89,6 +93,7 @@ struct GoalsPaceView: View {
                 Text("of \(DurationText.compact(plan.target)) this month")
                     .foregroundStyle(.secondary)
                 SwiftUI.ProgressView(value: plan.fraction)
+                    .accentBar(palette.accent)
                     .accessibilityLabel("Monthly goal progress")
                 metric("Remaining", DurationText.compact(plan.remaining))
                 if plan.reached {
@@ -101,7 +106,11 @@ struct GoalsPaceView: View {
         }
         // Full width like the cards below it, whatever the text length.
         .frame(maxWidth: .infinity, alignment: .leading)
+        #if os(macOS)
+        .padding(16).card(palette)
+        #else
         .padding(18).card(palette)
+        #endif
     }
 
     private func todaySummary(_ plan: MonthlyWorkPlan, now: Date) -> some View {
@@ -110,6 +119,7 @@ struct GoalsPaceView: View {
             metric("Worked", DurationText.compact(plan.todayWorked))
             if plan.dailyTarget > 0 {
                 SwiftUI.ProgressView(value: min(1, plan.todayWorked / plan.dailyTarget))
+                    .accentBar(palette.accent)
                     .accessibilityLabel("Daily goal progress")
                 metric("Daily goal", DurationText.compact(plan.dailyTarget))
                 let remaining = max(0, plan.dailyTarget - plan.todayWorked)

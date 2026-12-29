@@ -79,7 +79,11 @@ struct InsightsHeatmapView: View {
                         }
                     }
                     .font(.subheadline.weight(.semibold))
+                    #if os(macOS)
+                    .controlSize(.small)
+                    #else
                     .frame(minHeight: 44)
+                    #endif
                     HStack(alignment: .top, spacing: 4) {
                         VStack(spacing: 0) {
                             // Genislik verilmezse bos alan yatayda yayilip satirin
