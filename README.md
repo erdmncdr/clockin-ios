@@ -168,8 +168,10 @@ iPhone runtime or Dynamic Type screenshot test.
 
 USD accounts can select TRY in History to change all money values on that page.
 The choice is saved as `Clockin.HistoryShowsTRY` (USD by default). Each session
-uses its start calendar day's rate, falling back to the nearest earlier rate.
-Totals, averages and projections sum those historical amounts. Missing rates
+uses its month's rate: the rate on the 15th of the month it started in (the last rate
+before the 15th when that day has none, and the latest rate until the 15th of the
+running month has passed). The pinned window's all-time total is summed the same way.
+Totals, averages and projections sum those amounts. Missing rates
 keep the affected rows, days, totals or projections in USD, with one
 "Some rates are unavailable" note. TRY charts omit days without rates, or months containing such days; when no
 day has a rate, the chart falls back to USD. A compact secondary line shows the other

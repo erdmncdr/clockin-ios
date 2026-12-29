@@ -6507,28 +6507,28 @@
         }
       }
     },
-    "History opens on the current month. Choose Week, Month, 6 months or All. Swipe horizontally with two fingers over the chart, click its arrows, or use Left and Right while the chart is focused or hovered. Each gesture changes one period; vertical scrolling still scrolls the page. Hover for values or click to inspect a day or month. Future days cannot be inspected. USD/TRY uses historical daily rates and keeps missing-rate amounts in USD. Overnight work belongs to its start day.": {
+    "History opens on the current month. Choose Week, Month, 6 months or All. Swipe horizontally with two fingers over the chart, click its arrows, or use Left and Right while the chart is focused or hovered. Each gesture changes one period; vertical scrolling still scrolls the page. Hover for values or click to inspect a day or month. Future days cannot be inspected. USD/TRY converts each month at its rate on the 15th and keeps missing-rate amounts in USD. Overnight work belongs to its start day.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "History opens on the current month. Choose Week, Month, 6 months or All. Swipe horizontally with two fingers over the chart, click its arrows, or use Left and Right while the chart is focused or hovered. Each gesture changes one period; vertical scrolling still scrolls the page. Hover for values or click to inspect a day or month. Future days cannot be inspected. USD/TRY uses historical daily rates and keeps missing-rate amounts in USD. Overnight work belongs to its start day."
+            "value": "History opens on the current month. Choose Week, Month, 6 months or All. Swipe horizontally with two fingers over the chart, click its arrows, or use Left and Right while the chart is focused or hovered. Each gesture changes one period; vertical scrolling still scrolls the page. Hover for values or click to inspect a day or month. Future days cannot be inspected. USD/TRY converts each month at its rate on the 15th and keeps missing-rate amounts in USD. Overnight work belongs to its start day."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geçmiş, içinde bulunduğunuz ayla açılır. Hafta, Ay, 6 ay veya Tümü’nü seçin. Grafikte iki parmakla yatay kaydırın, okları tıklayın veya grafik odaktayken ya da işaretçi üzerindeyken Sol ve Sağ okları kullanın. Her hareket bir dönem değiştirir; dikey kaydırma sayfayı kaydırır. Değerler için üzerine gelin, gün veya ayı incelemek için tıklayın. Gelecek günler incelenemez. USD/TRY geçmiş günlük kurları kullanır; kuru bulunamayan tutarlar USD olarak kalır. Gece yarısını aşan çalışma başladığı güne aittir."
+            "value": "Geçmiş, içinde bulunduğunuz ayla açılır. Hafta, Ay, 6 ay veya Tümü’nü seçin. Grafikte iki parmakla yatay kaydırın, okları tıklayın veya grafik odaktayken ya da işaretçi üzerindeyken Sol ve Sağ okları kullanın. Her hareket bir dönem değiştirir; dikey kaydırma sayfayı kaydırır. Değerler için üzerine gelin, gün veya ayı incelemek için tıklayın. Gelecek günler incelenemez. USD/TRY her ayı 15'indeki kurla çevirir; kuru bulunamayan tutarlar USD olarak kalır. Gece yarısını aşan çalışma başladığı güne aittir."
           }
         }
       }
     },
-    "History starts on this calendar month. Choose Week for a week from Monday to Sunday, Month for a month starting on the 1st, 6 months for six months with monthly bars, or All. Swipe right over the chart or tap the back arrow for an earlier period; swipe left or tap forward to return, up to the current period. Vertical swipes scroll History. Totals and sessions follow the page. Changing range keeps your place in time. Your range is remembered, but reopening the app starts on its current period. Tap a day, or a month in 6 months, for hours and money. Empty periods say there is no work. USD accounts can switch all History money values to TRY using each session's start calendar day rate or the nearest earlier available rate. The choice is remembered across launches. A small secondary line keeps the other currency visible where available. Missing rates keep affected values in USD and show Some rates are unavailable once. Totals with missing rates stay in USD so currencies are never added together. TRY charts omit days without rates, or months containing those days. With no rates, the chart shows USD. This changes only History's display, not stored entries or the app currency. Today shows the latest USD/TRY rate and its status. Overnight sessions count toward the date they started.": {
+    "History starts on this calendar month. Choose Week for a week from Monday to Sunday, Month for a month starting on the 1st, 6 months for six months with monthly bars, or All. Swipe right over the chart or tap the back arrow for an earlier period; swipe left or tap forward to return, up to the current period. Vertical swipes scroll History. Totals and sessions follow the page. Changing range keeps your place in time. Your range is remembered, but reopening the app starts on its current period. Tap a day, or a month in 6 months, for hours and money. Empty periods say there is no work. USD accounts can switch all History money values to TRY using each month's rate on the 15th, or the latest rate until that day. The choice is remembered across launches. A small secondary line keeps the other currency visible where available. Missing rates keep affected values in USD and show Some rates are unavailable once. Totals with missing rates stay in USD so currencies are never added together. TRY charts omit days without rates, or months containing those days. With no rates, the chart shows USD. This changes only History's display, not stored entries or the app currency. Today shows the latest USD/TRY rate and its status. Overnight sessions count toward the date they started.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geçmiş bu takvim ayından başlar. Pazartesi'den Pazar'a bir hafta için Hafta'yı, ayın 1'inden başlayan bir ay için Ay'ı, aylık çubuklarla altı ay için 6 Ay'ı ya da Tümü'nü seç. Daha önceki bir dönem için grafiğin üzerinde sağa kaydır ya da geri okuna dokun; güncel döneme kadar geri dönmek için sola kaydır ya da ileri okuna dokun. Dikey kaydırmalar Geçmiş'i kaydırır. Toplamlar ve oturumlar sayfayı izler. Aralığı değiştirmek zamandaki yerini korur. Aralığın hatırlanır, ama uygulama yeniden açıldığında güncel dönemden başlar. Saat ve tutar için bir güne, 6 Ay'da ise bir aya dokun. Boş dönemler çalışma olmadığını söyler. USD hesaplar, Geçmiş'teki tüm tutarları her oturumun başladığı günün kuruyla ya da ondan önceki en yakın kurla TRY'ye çevirebilir. Seçim uygulama kapansa da hatırlanır. Küçük ikinci bir satır, mümkün olduğunda diğer para birimini de gösterir. Kuru olmayan değerler USD'de kalır ve bir kez Bazı kurlar yok uyarısı gösterilir. Kuru eksik toplamlar USD'de kalır, böylece para birimleri asla birbirine eklenmez. TRY grafikleri kuru olmayan günleri ya da bu günleri içeren ayları göstermez. Hiç kur yoksa grafik USD gösterir. Bu yalnızca Geçmiş'in görünümünü değiştirir, kayıtları ya da uygulamanın para birimini değil. Bugün en son USD/TRY kurunu ve durumunu gösterir. Geceye taşan oturumlar başladıkları güne sayılır."
+            "value": "Geçmiş bu takvim ayından başlar. Pazartesi'den Pazar'a bir hafta için Hafta'yı, ayın 1'inden başlayan bir ay için Ay'ı, aylık çubuklarla altı ay için 6 Ay'ı ya da Tümü'nü seç. Daha önceki bir dönem için grafiğin üzerinde sağa kaydır ya da geri okuna dokun; güncel döneme kadar geri dönmek için sola kaydır ya da ileri okuna dokun. Dikey kaydırmalar Geçmiş'i kaydırır. Toplamlar ve oturumlar sayfayı izler. Aralığı değiştirmek zamandaki yerini korur. Aralığın hatırlanır, ama uygulama yeniden açıldığında güncel dönemden başlar. Saat ve tutar için bir güne, 6 Ay'da ise bir aya dokun. Boş dönemler çalışma olmadığını söyler. USD hesaplar, Geçmiş'teki tüm tutarları her ayın 15'indeki kurla, o güne kadar da en son kurla TRY'ye çevirebilir. Seçim uygulama kapansa da hatırlanır. Küçük ikinci bir satır, mümkün olduğunda diğer para birimini de gösterir. Kuru olmayan değerler USD'de kalır ve bir kez Bazı kurlar yok uyarısı gösterilir. Kuru eksik toplamlar USD'de kalır, böylece para birimleri asla birbirine eklenmez. TRY grafikleri kuru olmayan günleri ya da bu günleri içeren ayları göstermez. Hiç kur yoksa grafik USD gösterir. Bu yalnızca Geçmiş'in görünümünü değiştirir, kayıtları ya da uygulamanın para birimini değil. Bugün en son USD/TRY kurunu ve durumunu gösterir. Geceye taşan oturumlar başladıkları güne sayılır."
           }
         }
       }
@@ -6867,12 +6867,12 @@
         }
       }
     },
-    "In Month, the month summary shows hours, earnings, worked days and average hours and earnings per worked day. Earnings, earnings per worked day and projected earnings follow History's USD/TRY selection using historical daily rates. The hours chart combines daily bars with a cumulative solid line. For the current month, projected earnings use completed earnings from the last 7 days, converted at their historical daily rates, averaged over 7 days for each day after today. Monthly targets and hour forecasts live in Progress > Goals. The comparison uses the same number of days in the previous month, stopping at its last day if that month is shorter. Past months show final numbers.": {
+    "In Month, the month summary shows hours, earnings, worked days and average hours and earnings per worked day. Earnings, earnings per worked day and projected earnings follow History's USD/TRY selection using each month's rate on the 15th. The hours chart combines daily bars with a cumulative solid line. For the current month, projected earnings use completed earnings from the last 7 days, converted at their month's rate, averaged over 7 days for each day after today. Monthly targets and hour forecasts live in Progress > Goals. The comparison uses the same number of days in the previous month, stopping at its last day if that month is shorter. Past months show final numbers.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ay görünümünde ay özeti saatleri, kazancı, çalışılan günleri ve çalışılan gün başına ortalama saat ile kazancı gösterir. Kazanç, çalışılan gün başına kazanç ve tahmini kazanç, geçmiş günlük kurlarla Geçmiş'teki USD/TRY seçimini izler. Saat grafiği günlük çubukları kümülatif düz bir çizgiyle birleştirir. İçinde bulunulan ay için tahmini kazanç, son 7 günün tamamlanmış kazancını o günlerin kurlarıyla çevirip 7 güne bölerek bugünden sonraki her güne uygular. Aylık hedefler ve saat öngörüleri İlerleme > Hedefler'dedir. Karşılaştırma önceki ayın aynı sayıda gününü kullanır; o ay daha kısaysa son gününde durur. Geçmiş aylar kesin rakamları gösterir."
+            "value": "Ay görünümünde ay özeti saatleri, kazancı, çalışılan günleri ve çalışılan gün başına ortalama saat ile kazancı gösterir. Kazanç, çalışılan gün başına kazanç ve tahmini kazanç, her ayın 15'indeki kurla Geçmiş'teki USD/TRY seçimini izler. Saat grafiği günlük çubukları kümülatif düz bir çizgiyle birleştirir. İçinde bulunulan ay için tahmini kazanç, son 7 günün tamamlanmış kazancını ayın kuruyla çevirip 7 güne bölerek bugünden sonraki her güne uygular. Aylık hedefler ve saat öngörüleri İlerleme > Hedefler'dedir. Karşılaştırma önceki ayın aynı sayıda gününü kullanır; o ay daha kısaysa son gününde durur. Geçmiş aylar kesin rakamları gösterir."
           }
         }
       }
@@ -14437,12 +14437,12 @@
         }
       }
     },
-    "Uses the last 7 days of completed earnings at their historical rates for the days after today.": {
+    "Uses the last 7 days of completed earnings at their month's rate for the days after today.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugünden sonraki günler için son 7 günün tamamlanmış kazancını, o günlerin kurlarıyla kullanır."
+            "value": "Bugünden sonraki günler için son 7 günün tamamlanmış kazancını, ayın kuruyla kullanır."
           }
         }
       }

@@ -26,7 +26,7 @@ struct MonthPerformanceView: View {
             metric("Earnings / worked day", money(performance.money.divided(by: Double(max(1, performance.workedDays)))))
             if let projected = performance.projectedEarnings {
                 metric("Projected earnings", money(HistoryAmount(earned: projected, converted: performance.projectedConverted)))
-                Text("Uses the last 7 days of completed earnings at their historical rates for the days after today.")
+                Text("Uses the last 7 days of completed earnings at their month's rate for the days after today.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
             Text(comparison)
