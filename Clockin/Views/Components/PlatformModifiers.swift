@@ -45,16 +45,26 @@ extension View {
     }
 
     /// Mac'te sheet icerigi kadar acilir; iPhone icin yazilmis liste ve
-    /// formlar daracik kalirdi. iPhone'da degisiklik yok.
+    /// formlar daracik kalirdi. iPhone'da degisiklik yok. Icerik
+    /// `macPreferredSheetSize` ile kendi olcusunu bildirmisse o kullanilir.
     func macSheetFrame(width: CGFloat = 560, height: CGFloat = 680) -> some View {
         #if os(macOS)
-        frame(minWidth: min(width, 460), idealWidth: width, maxWidth: .infinity,
-              minHeight: min(height, 420), idealHeight: height, maxHeight: .infinity)
+        MacSheetSizer(fallback: CGSize(width: width, height: height)) { self }
             .formStyle(.grouped)
             .pickerStyle(.menu)
             .buttonStyle(.bordered)
             .controlSize(.regular)
             .macFittedSheet()
+        #else
+        self
+        #endif
+    }
+
+    /// Tek bir `.sheet` birkac ekran gosterdiginde her ekran kendi olcusunu
+    /// buradan verir; kisa bir form uzun bos bir sayfada kalmaz.
+    func macPreferredSheetSize(width: CGFloat, height: CGFloat) -> some View {
+        #if os(macOS)
+        layoutValue(key: MacSheetSizeKey.self, value: CGSize(width: width, height: height))
         #else
         self
         #endif
@@ -135,6 +145,30 @@ extension View {
         #endif
     }
 }
+
+#if os(macOS)
+private struct MacSheetSizeKey: LayoutValueKey {
+    static let defaultValue: CGSize? = nil
+}
+
+/// Sheet'in ideal olcusu: icerigin bildirdigi, yoksa cagri yerinde verilen.
+/// Daha kucuge ve buyuge esner, `frame(min:ideal:max:)` gibi.
+private struct MacSheetSizer: Layout {
+    let fallback: CGSize
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews.first?[MacSheetSizeKey.self] ?? fallback
+        return CGSize(width: max(proposal.width ?? ideal.width, min(ideal.width, 460)),
+                      height: max(proposal.height ?? ideal.height, min(ideal.height, 420)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        }
+    }
+}
+#endif
 
 /// Sheet'lerdeki satir listeleri. Mac'te `List` duz, kenardan kenara satirlar
 /// ciziyor ve bolum altligini tek satirda kesiyordu; Ayarlar'daki gibi gruplu

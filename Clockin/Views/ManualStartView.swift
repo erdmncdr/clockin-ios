@@ -25,6 +25,22 @@ struct ManualStartView: View {
                 }
 
                 Section {
+                    // Mac'te deger etiketin dibinde, oklar satirin obur ucunda
+                    // kaliyordu; diger satirlar gibi deger ve denetim sagda.
+                    #if os(macOS)
+                    LabeledContent("Hours") {
+                        HStack(spacing: 8) {
+                            Text(String(hours)).monospacedDigit()
+                            Stepper("Hours", value: $hours, in: 0...999).labelsHidden()
+                        }
+                    }
+                    LabeledContent("Minutes") {
+                        HStack(spacing: 8) {
+                            Text(String(minutes)).monospacedDigit()
+                            Stepper("Minutes", value: $minutes, in: 0...55, step: 5).labelsHidden()
+                        }
+                    }
+                    #else
                     Stepper(value: $hours, in: 0...999) {
                         LabeledContent("Hours", value: String(hours))
                             .monospacedDigit()
@@ -34,6 +50,7 @@ struct ManualStartView: View {
                         LabeledContent("Minutes", value: String(minutes))
                             .monospacedDigit()
                     }
+                    #endif
                 } header: {
                     Text("Elapsed time")
                 } footer: {
@@ -42,7 +59,15 @@ struct ManualStartView: View {
                 .listRowBackground(palette.surface)
 
                 Section("Note (optional)") {
+                    // Mac'in gruplu formu basligi etiket yapip yazi alanini bos ve
+                    // gorunmez birakiyordu; baslik alanin icinde ipucu olarak durur.
+                    #if os(macOS)
+                    TextField("What are you working on?", text: $note,
+                              prompt: Text("What are you working on?"), axis: .vertical)
+                        .labelsHidden()
+                    #else
                     TextField("What are you working on?", text: $note, axis: .vertical)
+                    #endif
                 }
                 .listRowBackground(palette.surface)
 
@@ -89,5 +114,6 @@ struct ManualStartView: View {
         .tint(palette.accent)
         .fontDesign(palette.fontDesign)
         .preferredColorScheme(palette.colorScheme)
+        .macPreferredSheetSize(width: 480, height: 510)
     }
 }

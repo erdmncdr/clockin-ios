@@ -99,8 +99,11 @@ struct ShareStatsView: View {
         }
         #if os(macOS)
         // The sheet takes this size instead of the system's form size, so the
-        // picture fits beside the choices.
-        .frame(width: 680, height: 640)
+        // picture fits beside the choices. The height is the picture plus its
+        // margins; the caller's frame follows it, so no strip of sheet
+        // background shows under the page.
+        .frame(width: 680, height: 580)
+        .macPreferredSheetSize(width: 680, height: 580)
         .modifier(FittedSheet())
         #endif
         .hapticFeedback(selectionFeedback)

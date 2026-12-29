@@ -82,7 +82,15 @@ struct ManualEntryView: View {
                 }
 
                 Section("Note") {
+                    // Mac'in gruplu formu basligi etiket yapip yazi alanini bos ve
+                    // gorunmez birakiyordu; baslik alanin icinde ipucu olarak durur.
+                    #if os(macOS)
+                    TextField("What were you working on?", text: $note,
+                              prompt: Text("What were you working on?"), axis: .vertical)
+                        .labelsHidden()
+                    #else
                     TextField("What were you working on?", text: $note, axis: .vertical)
+                    #endif
                 }
 
                 Section {
@@ -134,6 +142,7 @@ struct ManualEntryView: View {
                 }
             }
         }
+        .macPreferredSheetSize(width: 480, height: editing == nil ? 420 : 490)
     }
 
     private func save() {
