@@ -159,6 +159,32 @@ final class PinnedWindowController: NSObject, NSWindowDelegate {
     }
 }
 
+/// The archive's lira value with each month at its own rate. The card redraws
+/// every second, so the sum is redone only when the sessions or rates change.
+@MainActor
+private final class ConvertedTotalCache {
+    private struct Key: Equatable {
+        let sessions: Int
+        let earnings: Double
+        let rates: Int
+        let latest: String?
+        let latestRate: Double?
+        let zone: String
+    }
+    private var key: Key?
+    private var value: Double?
+
+    func value(store: ClockStore, rates: ExchangeRateStore) -> Double? {
+        let next = Key(sessions: store.sessions.count, earnings: store.totalEarnings, rates: rates.ratesByDay.count,
+                       latest: rates.latestDate, latestRate: rates.latestRate, zone: TimeZone.current.identifier)
+        if next != key {
+            key = next
+            value = rates.converted(store.sessions, start: \.start, amount: { store.earnings(for: $0) })
+        }
+        return value
+    }
+}
+
 struct PinnedTimerView: View {
     @EnvironmentObject private var store: ClockStore
     @EnvironmentObject private var exchangeRates: ExchangeRateStore
@@ -170,6 +196,7 @@ struct PinnedTimerView: View {
     @AppStorage("Clockin.GoalMonthlyHours") private var monthlyGoalHours = 0.0
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var now = Date()
+    @State private var convertedTotal = ConvertedTotalCache()
     private var theme: ClockinPalette { ClockinThemeChoice.selected(themeRaw).palette(font: .selected(fontRaw)) }
 
     var body: some View {
@@ -332,6 +359,12 @@ struct PinnedTimerView: View {
         let totalDuration = store.allDuration(at: now)
         let today = store.todayEarnings(at: now)
         let rate = exchangeRates.latestRate
+        // The archive at each month's own rate, the open session at its month's.
+        let totalLira: Double? = store.currencyCode == "USD"
+            ? convertedTotal.value(store: store, rates: exchangeRates).flatMap { archive in
+                guard let running = store.running else { return archive }
+                return (exchangeRates.rate(onCalendarDay: running.start) ?? rate).map { archive + current * $0 }
+            } : nil
         return VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 6) {
                 Circle().fill(active ? theme.accent : (store.running == nil ? .secondary : .orange)).frame(width: 7, height: 7)
@@ -345,8 +378,8 @@ struct PinnedTimerView: View {
                 MacRollingText(total.money(code: store.currencyCode), value: total, size: 24, weight: .bold,
                             design: .rounded, color: theme.accent)
                 Spacer()
-                if store.currencyCode == "USD", let rate {
-                    MacRollingText((total * rate).money(code: "TRY"), value: total * rate, size: 13, weight: .semibold)
+                if let totalLira {
+                    MacRollingText(totalLira.money(code: "TRY"), value: totalLira, size: 13, weight: .semibold)
                 }
             }
             HStack(spacing: 6) {

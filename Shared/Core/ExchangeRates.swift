@@ -67,6 +67,32 @@ final class ExchangeRateStore: ObservableObject {
         return utc.date(from: parts) ?? date
     }
 
+    /// A month is converted at one rate, the one on its 15th, so a month's
+    /// lira total does not move with today's rate. Takes a local calendar day
+    /// and returns the 15th of its month as a rate date. Before the 15th of the
+    /// running month the lookup falls back to the latest rate known.
+    nonisolated static func monthRateDate(_ date: Date) -> Date {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = .current
+        var parts = local.dateComponents([.year, .month], from: date)
+        parts.day = monthRateDay
+        parts.hour = 12
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        return utc.date(from: parts) ?? date
+    }
+    nonisolated static let monthRateDay = 15
+
+    /// The rate keys to fetch for these session days: the 15th of each month
+    /// that has work, once that day is over. The 15th itself and the days
+    /// before it are served by the latest rate.
+    nonisolated static func monthRateKeys(sessionDays: [String], today: String) -> [String] {
+        let suffix = String(format: "-%02d", monthRateDay)
+        return Array(Set(sessionDays.filter { $0.count == 10 }.map { $0.prefix(7) + suffix }))
+            .filter { $0 < today }.sorted()
+    }
+
+    /// The rate for work on this local day: the rate of its month.
     func rate(onCalendarDay date: Date) -> Double? {
         if calendarTimeZone != TimeZone.current.identifier {
             calendarRates.removeAll(keepingCapacity: true)
@@ -74,13 +100,26 @@ final class ExchangeRateStore: ObservableObject {
         }
         let day = Calendar.current.startOfDay(for: date)
         if let cached = calendarRates[day] { return cached }
-        let result = rate(on: Self.calendarRateDate(day))
+        let result = rate(on: Self.monthRateDate(day))
         calendarRates[day] = .some(result)
         return result
     }
 
+    /// The lira value of these entries, each at its month's rate. Nil when a
+    /// month has no rate yet, so currencies are never added together.
+    func converted<Entries: Sequence>(_ entries: Entries, start: (Entries.Element) -> Date,
+                                      amount: (Entries.Element) -> Double) -> Double? {
+        var total = 0.0
+        for entry in entries {
+            guard let rate = rate(onCalendarDay: start(entry)) else { return nil }
+            total += amount(entry) * rate
+        }
+        return total
+    }
+
     func refresh(sessionDates: [Date]) async {
-        let requestedDays = Array(Set(sessionDates.map { formatter.string(from: $0) })).sorted()
+        let requestedDays = Self.monthRateKeys(sessionDays: sessionDates.map { formatter.string(from: $0) },
+                                               today: formatter.string(from: Date()))
         let missingDays = requestedDays.filter { ratesByDay[$0] == nil }
         let latestIsFresh = (UserDefaults.standard.object(forKey: updatedKey) as? Date)
             .map { Date().timeIntervalSince($0) < 3600 } ?? false
@@ -105,7 +144,7 @@ final class ExchangeRateStore: ObservableObject {
             }
         }
 
-        // Only fetch days that actually contain earnings. Small concurrent
+        // Only fetch the months that actually contain earnings. Small concurrent
         // batches keep full-page imports quick without flooding the free API.
         for offset in stride(from: 0, to: missingDays.count, by: 6) {
             // Onbellek bostayken bu dongu yuzlerce gun icin onlarca tur doner;
