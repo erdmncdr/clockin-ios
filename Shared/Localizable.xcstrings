@@ -14021,6 +14021,16 @@
         }
       }
     },
+    "Troubleshooting": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorun giderme"
+          }
+        }
+      }
+    },
     "Try it before you choose.": {
       "localizations": {
         "tr": {

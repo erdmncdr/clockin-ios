@@ -24,12 +24,10 @@ struct MacSettingsSection: View {
     var body: some View {
         switch category {
         case .menuBar:
+            // Sayfa basligi zaten "Menu bar"; ayrinti alanlari kendi anahtarinin
+            // hemen altinda, tani dugmeleri ve aciklamasi sonda ayri bir grupta.
             Section {
                 Toggle("Show details in the menu bar", isOn: $showMenuBarDetails)
-                Toggle("Minimal menu bar mode", isOn: Binding(
-                    get: { minimalMode },
-                    set: { MenuBarPanelView.setMinimalMode($0, store: store) }
-                ))
                 Group {
                     Toggle("Show hours", isOn: $showHours)
                     Toggle("Show seconds", isOn: $showSeconds).disabled(!showHours)
@@ -38,26 +36,10 @@ struct MacSettingsSection: View {
                     Toggle("Show goal progress", isOn: $showGoal)
                 }
                 .disabled(!showMenuBarDetails)
-                if let menuBarTest { MenuBarTestResultText(result: menuBarTest) }
-                HStack {
-                    Button(testingMenuBar ? "Testing…" : "Test menu bar") {
-                        testingMenuBar = true
-                        MenuBarController.shared.testPlacement { outcome in
-                            menuBarTest = outcome
-                            testingMenuBar = false
-                        }
-                    }
-                    .disabled(testingMenuBar)
-                    Button("Reset menu bar position") { MenuBarController.shared.resetItemPosition() }
-                    Button("Copy menu bar details") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(MenuBarController.shared.diagnostics(), forType: .string)
-                    }
-                }
-            } header: {
-                Text("Menu bar")
-            } footer: {
-                Text("If the Clockin icon or timer doesn’t show up, macOS isn’t placing it in the menu bar. That happens when the bar has no room left beside the camera notch or the open app’s menus, or when macOS doesn’t allow Clockin there. Test menu bar tells the two apart.")
+                Toggle("Minimal menu bar mode", isOn: Binding(
+                    get: { minimalMode },
+                    set: { MenuBarPanelView.setMinimalMode($0, store: store) }
+                ))
             }
             Section("Pinned timer") {
                 Toggle("Pin timer", isOn: Binding(get: { store.pinVisible }, set: { store.setPinned($0) }))
@@ -69,6 +51,18 @@ struct MacSettingsSection: View {
                     Text("All").tag("All")
                     Text("Total").tag("Total")
                 }
+            }
+            Section {
+                if let menuBarTest { MenuBarTestResultText(result: menuBarTest) }
+                // Dar pencerede uc dugme yan yana sigmaz.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { menuBarDiagnostics }
+                    VStack(alignment: .leading, spacing: 8) { menuBarDiagnostics }
+                }
+            } header: {
+                Text("Troubleshooting")
+            } footer: {
+                Text("If the Clockin icon or timer doesn’t show up, macOS isn’t placing it in the menu bar. That happens when the bar has no room left beside the camera notch or the open app’s menus, or when macOS doesn’t allow Clockin there. Test menu bar tells the two apart.")
             }
         case .general:
             Section("Desk Mode") {
@@ -132,14 +126,22 @@ struct MacSettingsSection: View {
                 Text("Your iPhone’s Live Activity can also appear in the menu bar. Turn off “Allow Live Activities from iPhone” in iPhone Notifications to hide it.")
             }
         case .help:
+            // Surum ve guncelleme tek grupta: tek satirlik "About" bolumu ve
+            // sola yasli tek basina bir dugme yerine, surumun yaninda denetle.
             Section("Updates") {
+                LabeledContent("Version") {
+                    HStack(spacing: 10) {
+                        Text(SettingsView.versionText)
+                        Button("Check for Updates…") { updates.checkForUpdates() }
+                            .disabled(!updates.isReady || updates.isChecking)
+                    }
+                }
+                if let version = updates.pendingVersion { Text("Clockin \(version) is available") }
                 Toggle("Automatically check for updates", isOn: Binding(
                     get: { updates.automaticallyChecksForUpdates },
                     set: { updates.setAutomaticallyChecksForUpdates($0) }
                 ))
                 .disabled(!updates.isReady)
-                if let version = updates.pendingVersion { Text("Clockin \(version) is available") }
-                Button("Check for Updates…") { updates.checkForUpdates() }.disabled(!updates.isReady || updates.isChecking)
                 if let date = updates.lastChecked {
                     LabeledContent("Last checked", value: date.formatted(
                         Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.formatLocale)))
@@ -148,6 +150,23 @@ struct MacSettingsSection: View {
             }
         default:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var menuBarDiagnostics: some View {
+        Button(testingMenuBar ? "Testing…" : "Test menu bar") {
+            testingMenuBar = true
+            MenuBarController.shared.testPlacement { outcome in
+                menuBarTest = outcome
+                testingMenuBar = false
+            }
+        }
+        .disabled(testingMenuBar)
+        Button("Reset menu bar position") { MenuBarController.shared.resetItemPosition() }
+        Button("Copy menu bar details") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(MenuBarController.shared.diagnostics(), forType: .string)
         }
     }
 }

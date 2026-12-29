@@ -12,6 +12,18 @@ private enum SettingsSheet: String, Identifiable {
     case privacyPolicy
 
     var id: String { rawValue }
+
+    /// Her ekran kendi iceriginin olcusunde: kisa bir liste genis bos bir
+    /// sayfada, onizleme tablosu dar bir sayfada kalmasin.
+    var macSize: CGSize {
+        switch self {
+        case .rateSchedule: CGSize(width: 480, height: 400)
+        case .backups: CGSize(width: 520, height: 520)
+        case .importTimecards: CGSize(width: 620, height: 640)
+        case .guide: CGSize(width: 600, height: 640)
+        case .companion, .liveActivitySetup, .privacyPolicy: CGSize(width: 560, height: 680)
+        }
+    }
 }
 
 struct SettingsView: View {
@@ -48,6 +60,9 @@ struct SettingsView: View {
     @State private var selectionFeedback = HapticSignal()
     #if os(macOS)
     @State private var category: MacSettingsCategory? = .general
+    #if DEBUG
+    @State private var reviewPush: String?
+    #endif
     #endif
 
     var body: some View {
@@ -92,7 +107,7 @@ struct SettingsView: View {
             .sheet(item: $pendingRate, onDismiss: { syncRateText() }) { draft in
                 RateChangePrompt(value: draft.value)
                     .environmentObject(store)
-                    .macSheetFrame(width: 460, height: 520)
+                    .macFittedSheet()
                     .preferredColorScheme(palette.colorScheme)
             }
             .hapticFeedback(.destructiveConfirmation, trigger: confirmRemoveSplit) { _, new in new }
@@ -141,7 +156,7 @@ struct SettingsView: View {
                 }
                 // Mac'te boyutsuz sayfa icerigi kadar uzuyor; yuzlerce satirlik
                 // bir puantaj onizlemesi pencereden ve ekrandan tasiyordu.
-                .macSheetFrame()
+                .macSheetFrame(width: destination.macSize.width, height: destination.macSize.height)
                 // Sheet ayri bir sunum; renk semasi tercihi yeniden verilmeli.
                 .preferredColorScheme(palette.colorScheme)
             }
@@ -231,12 +246,17 @@ struct SettingsView: View {
     private var todaySection: some View {
         Section {
             NavigationLink {
+                #if os(macOS)
+                MacSettingsSubpage("Customize Today") { DashboardPinOptions() }
+                #else
                 DashboardPinOptions()
+                #endif
             } label: {
                 // Accent icon like the other rows; a bare Label took the
-                // system tint and stayed green in every theme.
-                Label { Text("Pinned controls") } icon: {
-                    Image(systemName: "pin").foregroundStyle(palette.accent)
+                // system tint and stayed green in every theme. Named after the
+                // page it opens, which also holds the cards and quick links.
+                Label { Text("Customize Today") } icon: {
+                    Image(systemName: "square.grid.2x2").foregroundStyle(palette.accent)
                 }
             }
             #if os(iOS)
@@ -251,12 +271,11 @@ struct SettingsView: View {
         }
     }
 
+    #if os(iOS)
     private var appearanceSection: some View {
         Section {
-            #if os(iOS)
             themeFontPickers
             Toggle("Haptics", isOn: $hapticsEnabled.hapticSelection($selectionFeedback))
-            #endif
             Toggle("Level-up sound", isOn: $levelUpSoundEnabled.hapticSelection($selectionFeedback))
             Toggle("Focus companion", isOn: $mascotEnabled.hapticSelection($selectionFeedback))
             if mascotEnabled {
@@ -266,16 +285,10 @@ struct SettingsView: View {
         } header: {
             Text("Appearance")
         } footer: {
-            #if os(macOS)
-            Text("Gentle feedback for completed actions. The level-up sound plays while Clockin is open.")
-            if mascotEnabled {
-                Text("Auto follows your session. Unlock Victory at 10h, Stretch at 25h, Dance at 50h, and Music at 100h of total work, including your active session.")
-            }
-            #else
             Text("Gentle feedback for taps, selections, and completed actions. The level-up sound plays while Clockin is open and follows the silent switch.")
-            #endif
         }
     }
+    #endif
 
     @ViewBuilder
     private var themeFontPickers: some View {
@@ -327,31 +340,89 @@ struct SettingsView: View {
     }
     #endif
 
+    #if os(iOS)
     private var languageThemeSection: some View {
         Section {
-            #if os(macOS)
-            themeFontPickers
-            #endif
-            Picker("Language", selection: languageSelection) {
-                Text("Automatic").tag(AppLanguage.automatic)
-                ForEach([AppLanguage.turkish, .english]) { language in
-                    Text(verbatim: language.nativeName ?? language.rawValue).tag(language)
-                }
-            }
+            languagePicker
         } footer: {
-            #if os(macOS)
-            Text("Automatic follows your Mac's language.")
-            #else
             Text("Automatic follows your iPhone's language. The widgets and the Live Activity change with the app.")
-            #endif
         }
     }
 
     private var aboutSection: some View {
         Section("About") {
-            LabeledContent("Version", value: versionText)
+            LabeledContent("Version", value: Self.versionText)
         }
     }
+    #endif
+
+    private var languagePicker: some View {
+        Picker("Language", selection: languageSelection) {
+            Text("Automatic").tag(AppLanguage.automatic)
+            ForEach([AppLanguage.turkish, .english]) { language in
+                Text(verbatim: language.nativeName ?? language.rawValue).tag(language)
+            }
+        }
+    }
+
+    #if os(macOS)
+    /// Tema, yazi tipi ve dil. Baslik bunlarin; onceden sesin ve arkadasin
+    /// bulundugu bolumun ustunde duruyordu.
+    private var macAppearanceSection: some View {
+        Section {
+            themeFontPickers
+            languagePicker
+        } header: {
+            Text("Appearance")
+        } footer: {
+            Text("Automatic follows your Mac's language.")
+        }
+    }
+
+    private var macCompanionSection: some View {
+        Section {
+            Toggle("Focus companion", isOn: $mascotEnabled)
+            if mascotEnabled {
+                companionBehavior
+                navigationRow(String(localized: "Outfits, coins and home", bundle: .app), systemImage: "tshirt") {
+                    sheet = .companion
+                }
+            }
+            Toggle("Level-up sound", isOn: $levelUpSoundEnabled)
+        } header: {
+            Text("Companion")
+        } footer: {
+            if mascotEnabled {
+                Text("Auto follows your session. Unlock Victory at 10h, Stretch at 25h, Dance at 50h, and Music at 100h of total work, including your active session.")
+            }
+            Text("Gentle feedback for completed actions. The level-up sound plays while Clockin is open.")
+        }
+    }
+
+    /// Ice aktarma ve yedekler ayri gruplar; ekran acan satirlar oklu, dosya
+    /// pencereleri acan iki islem yan yana dugme.
+    @ViewBuilder
+    private var macDataSections: some View {
+        Section {
+            navigationRow(String(localized: "Import timecards", bundle: .app), systemImage: "doc.text.magnifyingglass") {
+                sheet = .importTimecards
+            }
+        }
+        Section {
+            navigationRow(String(localized: "Automatic backups", bundle: .app), systemImage: "clock.arrow.circlepath") {
+                sheet = .backups
+            }
+            HStack(spacing: 8) {
+                exportBackupButton
+                restoreFromFileButton
+            }
+        } header: {
+            Text("Backups")
+        } footer: {
+            dataFooter
+        }
+    }
+    #endif
 
     #if os(macOS)
     private var macSettings: some View {
@@ -367,13 +438,13 @@ struct SettingsView: View {
                 Form {
                     switch category ?? .general {
                     case .general:
-                        languageThemeSection
-                        appearanceSection
+                        macAppearanceSection
+                        macCompanionSection
                         todaySection
                         MacSettingsSection(category: .general)
                     case .timer:
                         Section {
-                            Button("Goals & Pace") {
+                            navigationRow(String(localized: "Goals & Pace", bundle: .app), systemImage: "target") {
                                 MacNavigation.shared.openGoals()
                             }
                         } footer: {
@@ -389,13 +460,12 @@ struct SettingsView: View {
                         LongSessionReminderSettingsSection()
                         MacSettingsSection(category: .notifications)
                     case .icloud:
-                        SyncSettingsSection()
+                        SyncSettingsSection(showsHeader: false)
                     case .data:
-                        dataSection
+                        macDataSections
                     case .help:
                         helpSection
                         MacSettingsSection(category: .help)
-                        aboutSection
                     }
                 }
                 .formStyle(.grouped)
@@ -432,8 +502,51 @@ struct SettingsView: View {
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("--settings-sync") { category = .icloud }
         }
+        .task { await applyReviewFixtures() }
+        .navigationDestination(item: $reviewPush) { name in
+            switch name {
+            case "syncReview": SyncReviewView(embedded: true)
+            case "firstMerge": SyncFirstMergeView(embedded: true)
+            default: MacSettingsSubpage("Customize Today") { DashboardPinOptions() }
+            }
+        }
         #endif
     }
+
+    #if DEBUG
+    /// Review fixtures, so a screen can be opened without clicks:
+    /// `--settings-category general|timer|pay|menuBar|notifications|icloud|data|help`,
+    /// `--settings-sheet rateSchedule|importTimecards|companion|backups|guide|privacyPolicy`,
+    /// `--settings-rate-prompt`, `--settings-scroll <points>`,
+    /// `--settings-push pinned|syncReview|firstMerge` (the pages Settings pushes).
+    private func applyReviewFixtures() async {
+        let args = ProcessInfo.processInfo.arguments
+        func value(_ flag: String) -> String? {
+            guard let index = args.firstIndex(of: flag), args.indices.contains(index + 1) else { return nil }
+            return args[index + 1]
+        }
+        if let name = value("--settings-category"),
+           let match = MacSettingsCategory.allCases.first(where: { "\($0)" == name }) {
+            category = match
+        }
+        if let name = value("--settings-sheet"), let match = SettingsSheet(rawValue: name) { sheet = match }
+        if let name = value("--settings-push") { reviewPush = name }
+        if args.contains("--settings-rate-prompt") { pendingRate = RateChangeDraft(value: store.hourlyRate + 5) }
+        if let points = value("--settings-scroll").flatMap(Double.init) {
+            try? await Task.sleep(for: .milliseconds(900))
+            func scrollViews(in view: NSView) -> [NSScrollView] {
+                if let scroll = view as? NSScrollView { return [scroll] }
+                return view.subviews.flatMap(scrollViews)
+            }
+            let all = NSApp.windows.compactMap(\.contentView).flatMap(scrollViews)
+            guard let form = all.max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }),
+                  let document = form.documentView else { return }
+            let y = min(points, max(0, document.frame.height - form.contentView.bounds.height))
+            form.contentView.scroll(to: NSPoint(x: 0, y: document.isFlipped ? y : document.frame.height - form.contentView.bounds.height - y))
+            form.reflectScrolledClipView(form.contentView)
+        }
+    }
+    #endif
     #endif
 
     private func openPrivacySheet(_ destination: SettingsSheet) {
@@ -493,7 +606,10 @@ struct SettingsView: View {
                 sheet = .rateSchedule
             }
         } header: {
+            // Mac'te sayfa basligi zaten "Pay & currency".
+            #if os(iOS)
             Text("Pay")
+            #endif
         } footer: {
             if store.rateHistorySummary != .custom {
                 Text("Turn on if your hourly rate changed. Work before the date uses the earlier rate.")
@@ -533,9 +649,9 @@ struct SettingsView: View {
         }
     }
 
+    #if os(iOS)
     private var dataSection: some View {
         Section {
-            #if os(iOS)
             NavigationLink {
                 TimerLogView()
             } label: {
@@ -543,37 +659,12 @@ struct SettingsView: View {
                     Image(systemName: "clock.arrow.circlepath").foregroundStyle(palette.accent)
                 }
             }
-            #endif
             navigationRow(String(localized: "Import timecards", bundle: .app), systemImage: "doc.text.magnifyingglass") {
                 rateIsFocused = false
                 sheet = .importTimecards
             }
-            Button {
-                if let data = store.exportBackup() {
-                    exportDocument = WardrobeBackupDocument(data: data)
-                    showExporter = true
-                } else { restoreMessage = store.statusMessage; Haptics.play(.validationFailed) }
-            } label: {
-                Label("Export backup", systemImage: "square.and.arrow.up")
-            }
-            .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: .json,
-                          defaultFilename: "Clockin-backup") { result in
-                if case .failure(let error) = result { restoreMessage = error.localizedDescription }
-                exportDocument = nil
-            }
-            .disabled(!FileManager.default.fileExists(atPath: AppGroup.dataFileURL.path))
-            Button {
-                commitEarlierRate()
-                commitRate()
-                rateIsFocused = false
-                earlierRateIsFocused = false
-                guard pendingRate == nil else { return }
-                restoreMessage = nil
-                pendingBackupURL = nil
-                showImporter = true
-            } label: {
-                Label("Restore from file…", systemImage: "square.and.arrow.down")
-            }
+            exportBackupButton
+            restoreFromFileButton
             navigationRow(String(localized: "Automatic backups", bundle: .app), systemImage: "clock.arrow.circlepath") {
                 rateIsFocused = false
                 sheet = .backups
@@ -581,17 +672,54 @@ struct SettingsView: View {
         } header: {
             Text("Data")
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if let restoreMessage { Text(restoreMessage) }
-                if let latest = store.latestBackupDate {
-                    Text("Last automatic backup \(latest.formatted(.relative(presentation: .named).locale(AppLanguage.formatLocale))), \(store.backupCount) saved.")
-                }
-                #if os(macOS)
-                Text("Data is stored only on this Mac.")
-                #else
-                Text("Data is stored only on this iPhone.")
-                #endif
+            dataFooter
+        }
+    }
+    #endif
+
+    private var exportBackupButton: some View {
+        Button {
+            if let data = store.exportBackup() {
+                exportDocument = WardrobeBackupDocument(data: data)
+                showExporter = true
+            } else { restoreMessage = store.statusMessage; Haptics.play(.validationFailed) }
+        } label: {
+            Label("Export backup", systemImage: "square.and.arrow.up")
+        }
+        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: .json,
+                      defaultFilename: "Clockin-backup") { result in
+            if case .failure(let error) = result { restoreMessage = error.localizedDescription }
+            exportDocument = nil
+        }
+        .disabled(!FileManager.default.fileExists(atPath: AppGroup.dataFileURL.path))
+    }
+
+    private var restoreFromFileButton: some View {
+        Button {
+            commitEarlierRate()
+            commitRate()
+            rateIsFocused = false
+            earlierRateIsFocused = false
+            guard pendingRate == nil else { return }
+            restoreMessage = nil
+            pendingBackupURL = nil
+            showImporter = true
+        } label: {
+            Label("Restore from file…", systemImage: "square.and.arrow.down")
+        }
+    }
+
+    private var dataFooter: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let restoreMessage { Text(restoreMessage) }
+            if let latest = store.latestBackupDate {
+                Text("Last automatic backup \(latest.formatted(.relative(presentation: .named).locale(AppLanguage.formatLocale))), \(store.backupCount) saved.")
             }
+            #if os(macOS)
+            Text("Data is stored only on this Mac.")
+            #else
+            Text("Data is stored only on this iPhone.")
+            #endif
         }
     }
 
@@ -605,9 +733,8 @@ struct SettingsView: View {
             earlierRateIsFocused = false
             if pendingRate == nil { action() }
         } label: {
-            #if os(macOS)
-            Label(title, systemImage: systemImage)
-            #else
+            // Mac'te de satir: cerceveli bir dugme, yaninda duran islem
+            // dugmelerinden ayirt edilmiyordu ve "Pinned controls" satirina benzemiyordu.
             HStack {
                 // Ikon, ayni bolumdeki dugmelerin ikonlariyla ayni renkte kalsin.
                 Label {
@@ -617,12 +744,18 @@ struct SettingsView: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
+                    #if os(macOS)
+                    .font(.caption.weight(.semibold))
+                    #else
                     .font(.footnote.weight(.semibold))
+                    #endif
                     .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
-            #endif
         }
+        #if os(macOS)
+        .buttonStyle(.plain)
+        #endif
         .foregroundStyle(.primary)
     }
 
@@ -635,7 +768,7 @@ struct SettingsView: View {
         return codes.contains(store.currencyCode) ? codes : codes + [store.currencyCode]
     }
 
-    private var versionText: String {
+    static var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? String(localized: "Unknown", bundle: .app)
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? String(localized: "Unknown", bundle: .app)
         return "\(version) (\(build))"
@@ -739,6 +872,53 @@ private struct RateChangePrompt: View {
     @State private var day = Date()
     @State private var errorMessage: String?
 
+    #if os(macOS)
+    /// Mac'te bir iletisim kutusu: sonuclar ustte metin, secenekler altta tek
+    /// sirada, varsayilan sagda ve vazgec ayri. Alt alta bes dugme hangisinin
+    /// asil secenek oldugunu gostermiyordu.
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("When did this rate start?").font(.title3.bold())
+                Text("New hourly rate: \(value.money(code: store.currencyCode))")
+                    .foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Today: \(impact(from: store.rateToday))")
+                Text("Always: \(impact(from: nil))")
+            }
+            .font(.callout)
+            if pickingDate {
+                VStack(alignment: .leading, spacing: 6) {
+                    DatePicker("Changed on", selection: $day, in: ...store.rateToday,
+                               displayedComponents: .date)
+                    Text(impact(from: day)).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            if let errorMessage { Text(errorMessage).font(.callout).foregroundStyle(.red) }
+            HStack(spacing: 8) {
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Spacer(minLength: 16)
+                Button("Always") { save(from: nil) }
+                if pickingDate {
+                    Button("Use this date") { save(from: day) }
+                } else {
+                    Button("Pick a date…") { pickingDate = true }
+                }
+                Button("Today") { save(from: store.rateToday) }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(24)
+        .frame(width: 480)
+        .onAppear { day = store.rateToday }
+    }
+    #else
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("When did this rate start?").font(.title2.bold())
@@ -754,11 +934,7 @@ private struct RateChangePrompt: View {
                            displayedComponents: .date)
                 Text(impact(from: day)).font(.callout).foregroundStyle(.secondary)
                 Button("Use this date") { save(from: day) }
-                    #if os(macOS)
-                    .buttonStyle(.bordered)
-                    #else
                     .buttonStyle(.borderedProminent)
-                    #endif
             }
             Text("Always: \(impact(from: nil))")
                 .font(.callout).foregroundStyle(.secondary)
@@ -768,11 +944,9 @@ private struct RateChangePrompt: View {
                 .keyboardShortcut(.cancelAction)
         }
         .padding(24)
-        #if os(macOS)
-        .frame(width: 420)
-        #endif
         .onAppear { day = store.rateToday }
     }
+    #endif
 
     private func impact(from day: Date?) -> String {
         guard let proposed = store.proposedRates(for: value, from: day) else {
