@@ -15,6 +15,7 @@ import SwiftUI
 /// `--sample-days N` makes the sample history N days long instead of 75.
 /// `--history-back N` opens History N pages back. `--expand-rates` opens its full list of month rates.
 /// `--month-rates-window` shows the month-rate block's states on invented rates.
+/// `--heatmap-select N` selects the day N days ago in Reports' heatmap.
 @MainActor
 enum MacReviewFixture {
     static func value(_ flag: String) -> String? {

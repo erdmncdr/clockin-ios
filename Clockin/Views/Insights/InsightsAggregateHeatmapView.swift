@@ -14,78 +14,116 @@ struct InsightsAggregateHeatmapView: View {
 
     var body: some View {
         let selected = periods.first { $0.start == selectedStart } ?? periods.last
+        #if os(macOS)
+        // A handful of periods covers under half of the card; their details
+        // stand beside them instead of under them, as in the day grid.
+        let beside = periods.count <= 5
+        let layout = beside ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+                            : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        #else
+        let beside = false
+        let layout = AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        #endif
         VStack(alignment: .leading, spacing: 12) {
             Text("Each cell shows \(grouping == .week ? String(localized: "a week from Monday to Sunday", bundle: .app) : String(localized: "a calendar month", bundle: .app)). Color shows relative earnings across your archive.")
                 .font(.caption).foregroundStyle(.secondary)
-            ScrollViewReader { proxy in
-                VStack(spacing: 8) {
-                    HStack {
-                        Button(String(localized: "heatmap.jump.start", defaultValue: "Start", bundle: .app)) {
-                            if let first = periods.first { proxy.scrollTo(first.id, anchor: .leading) }
+            layout {
+                VStack(alignment: .leading, spacing: 12) {
+                    ScrollViewReader { proxy in
+                        VStack(spacing: 8) {
+                            // Nothing to jump to while every period is on screen.
+                            if !beside {
+                                HStack {
+                                    Button(String(localized: "heatmap.jump.start", defaultValue: "Start", bundle: .app)) {
+                                        if let first = periods.first { proxy.scrollTo(first.id, anchor: .leading) }
+                                    }
+                                    Spacer()
+                                    Button("Today") {
+                                        selectedStart = periods.last?.start
+                                        if let last = periods.last { proxy.scrollTo(last.id, anchor: .trailing) }
+                                    }
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                #if os(macOS)
+                                .controlSize(.small)
+                                #else
+                                .frame(minHeight: 44)
+                                #endif
+                            }
+                            ScrollView(.horizontal) {
+                                LazyHStack(alignment: .top, spacing: 8) {
+                                    ForEach(periods) { period in
+                                        periodCell(period, selected: selected?.id == period.id).id(period.id)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .frame(width: beside ? CGFloat(periods.count) * 78 - 8 : nil)
+                            #if os(macOS)
+                            .modifier(MacPeriodNavigation(capturesScroll: false) { direction in
+                                guard let selected, let index = periods.firstIndex(where: { $0.id == selected.id }),
+                                      periods.indices.contains(index + direction) else { return }
+                                let next = periods[index + direction]
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+                                    selectedStart = next.start
+                                    proxy.scrollTo(next.id, anchor: .center)
+                                }
+                            })
+                            .modifier(MacChartFocusRing())
+                            #endif
                         }
-                        Spacer()
-                        Button("Today") {
-                            selectedStart = periods.last?.start
+                        .onAppear {
                             if let last = periods.last { proxy.scrollTo(last.id, anchor: .trailing) }
                         }
                     }
-                    .font(.subheadline.weight(.semibold))
-                    #if os(macOS)
-                    .controlSize(.small)
-                    #else
-                    .frame(minHeight: 44)
-                    #endif
-                    ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: 8) {
-                            ForEach(periods) { period in
-                                periodCell(period, selected: selected?.id == period.id).id(period.id)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    #if os(macOS)
-                    .modifier(MacPeriodNavigation(capturesScroll: false) { direction in
-                        guard let selected, let index = periods.firstIndex(where: { $0.id == selected.id }),
-                              periods.indices.contains(index + direction) else { return }
-                        let next = periods[index + direction]
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
-                            selectedStart = next.start
-                            proxy.scrollTo(next.id, anchor: .center)
-                        }
-                    })
-                    .modifier(MacChartFocusRing())
-                    #endif
+                    Text("Less earnings → More earnings")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .onAppear {
-                    if let last = periods.last { proxy.scrollTo(last.id, anchor: .trailing) }
-                }
-            }
-            Text("Less earnings → More earnings")
-                .font(.caption).foregroundStyle(.secondary)
-            if let selected {
-                Divider()
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title(selected)).font(.subheadline.weight(.semibold))
-                    Text("\(DurationText.compact(selected.duration)) • \(selected.earnings.money(code: currencyCode))")
-                        .contentTransition(.numericText())
-                        .animation(.snappy, value: selected.id)
-                        .font(.subheadline).monospacedDigit().foregroundStyle(palette.accent)
-                    if currencyCode == "USD" {
-                        if let conversion = selected.conversion(currencyCode: currencyCode,
-                            startRate: exchangeRates.rate(onCalendarDay: selected.start), latestRate: exchangeRates.latestRate) {
-                            Text("\(conversion.earnings.money(code: "TRY")) • 1 USD = \(conversion.rate.formatted(.number.precision(.fractionLength(3)).locale(AppLanguage.formatLocale))) TRY")
-                            Text(conversion.usedLatest ? "Latest rate fallback applied to the whole period." : "Each month is converted at its rate on the 15th; before then, at the latest rate.")
-                        } else {
-                            Text("TRY rate unavailable.")
+                if let selected {
+                    if beside {
+                        #if os(macOS)
+                        detail(selected)
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        #endif
+                    } else {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Divider()
+                            detail(selected)
                         }
                     }
-                    if selected.duration == 0 { Text("No time logged in this period.") }
                 }
-                .font(.caption).foregroundStyle(.secondary)
-                .accessibilityElement(children: .combine)
             }
         }
         .hapticFeedback(.selection, trigger: selectedStart) { _, new in new != nil }
+    }
+
+    private func detail(_ selected: InsightsPeriod) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title(selected)).font(.subheadline.weight(.semibold))
+                #if os(macOS)
+                // As bright as the selected day's title in the day grid.
+                .foregroundStyle(.primary)
+                #endif
+            Text("\(DurationText.compact(selected.duration)) • \(selected.earnings.money(code: currencyCode))")
+                .contentTransition(.numericText())
+                .animation(.snappy, value: selected.id)
+                .font(.subheadline).monospacedDigit().foregroundStyle(palette.accent)
+            if currencyCode == "USD" {
+                if let conversion = selected.conversion(currencyCode: currencyCode,
+                    startRate: exchangeRates.rate(onCalendarDay: selected.start), latestRate: exchangeRates.latestRate) {
+                    Text("\(conversion.earnings.money(code: "TRY")) • 1 USD = \(conversion.rate.formatted(.number.precision(.fractionLength(3)).locale(AppLanguage.formatLocale))) TRY")
+                    Text(conversion.usedLatest ? "Latest rate fallback applied to the whole period." : "Each month is converted at its rate on the 15th; before then, at the latest rate.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("TRY rate unavailable.")
+                }
+            }
+            if selected.duration == 0 { Text("No time logged in this period.") }
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 
     private func title(_ period: InsightsPeriod) -> String {
