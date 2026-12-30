@@ -76,7 +76,7 @@ struct MacRootView: View {
         }) { snapshot in
             ShareLevelView(snapshot: snapshot)
                 .preferredColorScheme(palette.colorScheme)
-                .macSheetFrame(width: 520, height: 760)
+                .macSheetFrame(width: 520, height: 780)
         }
         .sheet(item: $navigation.sheet) { destination in
             Group {
@@ -96,6 +96,10 @@ struct MacRootView: View {
         // Review fixture: `--sync-section` shows the iCloud settings section on its own.
         .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("--sync-section"))) {
             Form { SyncSettingsSection() }.formStyle(.grouped).frame(width: 480, height: 360)
+        }
+        // Review fixture: `--sync-merge-sheet` opens the first merge question, with nothing to merge.
+        .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("--sync-merge-sheet"))) {
+            SyncFirstMergeView().macSheetFrame(width: 480, height: 460)
         }
         // Review fixture: `--stats-share-sheet` opens the stats share sheet with a sample.
         .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("--stats-share-sheet"))) {

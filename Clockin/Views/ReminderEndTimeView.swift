@@ -31,18 +31,16 @@ struct ReminderEndTimeView: View {
                     }
                     .scrollContentBackground(.hidden)
                     .background(palette.background)
-                    .navigationTitle(String(localized: "title.setEnd", defaultValue: "Set end time", bundle: .app))
-                    .inlineNavigationTitle()
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { dismiss() }
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Clock out", action: clockOut)
-                        }
-                    }
+                    .sheetBars(Text(String(localized: "title.setEnd", defaultValue: "Set end time", bundle: .app)), cancel: {
+                        Button("Cancel") { dismiss() }
+                    }, confirm: {
+                        Button("Clock out", action: clockOut)
+                            #if os(macOS)
+                            .buttonStyle(MacSheetButtonStyle(role: .danger))
+                            #endif
+                    })
                 }
-                .macPreferredSheetSize(width: 440, height: errorMessage == nil ? 130 : 190)
+                .macPreferredSheetSize(width: 440, height: errorMessage == nil ? 190 : 250)
             }
         }
         .hapticFeedback(sessionFeedback)

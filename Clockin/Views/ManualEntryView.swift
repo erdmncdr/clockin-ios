@@ -112,18 +112,16 @@ struct ManualEntryView: View {
                         Text(errorMessage).foregroundStyle(.red)
                     }
                 }
-                // Deleting used to be a hidden swipe in History only.
+                // Deleting used to be a hidden swipe in History only. On the Mac it
+                // stands across from Save in the button strip.
+                #if os(iOS)
                 if editing != nil {
                     Section {
                         Button("Delete entry", role: .destructive) { confirmingDelete = true }
-                            #if os(macOS)
-                            // Mac'te rol tek basina rengi degistirmiyor.
-                            .tint(.red)
-                            .foregroundStyle(.red)
-                            #endif
                             .frame(maxWidth: .infinity)
                     }
                 }
+                #endif
             }
             // Saatler degistikce cakisma bolumu aniden belirip kaybolmasin.
             .animation(.smooth(duration: 0.25), value: conflicts.map(\.id))
@@ -139,22 +137,24 @@ struct ManualEntryView: View {
                 Text("Its time and earnings will be removed permanently.")
             }
             .hapticFeedback(.destructiveConfirmation, trigger: confirmingDelete) { _, new in new }
-            .navigationTitle(editing == nil ? "Add past entry" : "Edit entry")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+            .sheetBars(Text(editing == nil ? "Add past entry" : "Edit entry"), macAccessory: {
+                #if os(macOS)
+                if editing != nil {
+                    Button("Delete entry", role: .destructive) { confirmingDelete = true }
+                        .buttonStyle(MacSheetButtonStyle(role: .destructive))
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(editing == nil ? "Add" : "Save", action: save)
-                        .disabled(duration <= 0)
-                }
-            }
+                #endif
+            }, cancel: {
+                Button("Cancel") { dismiss() }
+            }, confirm: {
+                Button(editing == nil ? "Add" : "Save", action: save)
+                    .disabled(duration <= 0)
+            })
         }
         #if os(macOS)
         // Bir kez, acilista: saatler degistikce sayfa isaretcinin altinda oynamasin.
         .onAppear { openingConflicts = min(conflicts.count, 2) }
-        .macPreferredSheetSize(width: 480, height: (editing == nil ? 392 : 440)
+        .macPreferredSheetSize(width: 480, height: 452
             + (openingConflicts == 0 ? 0 : 96 + CGFloat(openingConflicts) * 53))
         #endif
     }

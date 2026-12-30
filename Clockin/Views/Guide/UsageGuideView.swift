@@ -168,13 +168,7 @@ struct UsageGuideView: View {
             }
             .scrollContentBackground(.hidden)
             .background(palette.background)
-            .navigationTitle("How to use Clockin")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .sheetBars(Text("How to use Clockin")) { Button("Done") { dismiss() } }
         }
         .tint(palette.accent)
         .fontDesign(palette.fontDesign)

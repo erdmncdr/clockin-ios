@@ -57,6 +57,11 @@ extension View {
             // Ortalanan sayfalarin kaydirma cubugu payi (`MacCentredScrollContent`)
             // ortamdan sheet'e gecip icerigi saga kaydiriyordu.
             .contentMargins(.leading, nil, for: .scrollContent)
+            // A sheet whose content fits does not bounce.
+            .scrollBounceBehavior(.basedOnSize)
+            // Nor does one opened over a scrolling sheet keep room for that one's bar.
+            .environment(\.macSheetScrollerWidth, 0)
+            .modifier(MacSheetWindow())
             .macFittedSheet()
         #else
         self
@@ -68,8 +73,66 @@ extension View {
     func macPreferredSheetSize(width: CGFloat, height: CGFloat) -> some View {
         #if os(macOS)
         layoutValue(key: MacSheetSizeKey.self, value: CGSize(width: width, height: height))
+            .preference(key: MacSheetSizePreference.self, value: CGSize(width: width, height: height))
         #else
         self
+        #endif
+    }
+
+    /// Reports the height of a sheet's scrolling content for `macSheetFitting`.
+    /// Nothing on the iPhone, whose sheets have fixed sizes.
+    func macMeasuredHeight(_ height: Binding<CGFloat>) -> some View {
+        #if os(macOS)
+        onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height.wrappedValue = $0 }
+        #else
+        self
+        #endif
+    }
+
+    /// A sheet as tall as its content (`macMeasuredHeight`) and its two strips, up
+    /// to the height of the main window. It never shows a scroll bar: a permanent
+    /// one narrows the content, which changes the height being measured.
+    func macSheetFitting(width: CGFloat, contentHeight: CGFloat) -> some View {
+        #if os(macOS)
+        macPreferredSheetSize(width: width, height: min(contentHeight.rounded(.up) + MacSheetMetrics.bars, 760))
+            .scrollIndicators(.never)
+            .contentMargins(.leading, 0, for: .scrollContent)
+        #else
+        self
+        #endif
+    }
+
+    /// A labelled option in a plain card: the label at the left and the control at
+    /// the right, as in the grouped forms. iPhone: the control alone.
+    func macOptionRow(_ label: LocalizedStringKey) -> some View {
+        #if os(macOS)
+        HStack(spacing: 12) {
+            Text(label)
+            Spacer(minLength: 12)
+            labelsHidden().fixedSize()
+        }
+        #else
+        self
+        #endif
+    }
+
+    /// The shadow under a share picture; on the Mac small enough to end before the
+    /// sheet's strips, which cut a larger one off in a straight line.
+    func sharePictureShadow() -> some View {
+        #if os(macOS)
+        shadow(color: .black.opacity(0.22), radius: 7, y: 3)
+        #else
+        shadow(color: .black.opacity(0.35), radius: 18, y: 8)
+        #endif
+    }
+
+    /// Side margins of a plain sheet page: 16 points on the iPhone; on the Mac
+    /// the margin its title and buttons keep.
+    func sheetPagePadding() -> some View {
+        #if os(macOS)
+        modifier(MacSheetPagePadding())
+        #else
+        padding(16)
         #endif
     }
 
@@ -112,9 +175,8 @@ extension View {
     }
 
     /// A sheet opened over a scrolling page inherits that page's scroll-bar
-    /// margin, so its content sits off-centre whenever the sheet itself does
-    /// not scroll. The sheet keeps its own margin instead: the scroll bar's
-    /// width while it scrolls, nothing while it fits.
+    /// margin, so its content sat off-centre. The sheet makes room for its own
+    /// scroll bar instead, and only while it scrolls.
     func macSheetScrollMargins() -> some View {
         #if os(macOS)
         modifier(MacSheetScrollMargins())
@@ -148,6 +210,30 @@ extension View {
         fullScreenCover(item: item, content: content)
         #else
         sheet(item: item) { content($0).macSheetFrame(width: 820, height: 720) }
+        #endif
+    }
+
+    /// A sheet's title and its Cancel and confirm buttons. iPhone: the navigation
+    /// bar. Mac: the theme's own title and button strips (`MacSheetBars`), where
+    /// `macAccessory` is an extra action at the left of the buttons.
+    func sheetBars<Accessory: View, Cancel: View, Confirm: View>(
+        _ title: Text,
+        @ViewBuilder macAccessory: () -> Accessory = { EmptyView() },
+        @ViewBuilder cancel: () -> Cancel = { EmptyView() },
+        @ViewBuilder confirm: () -> Confirm
+    ) -> some View {
+        #if os(macOS)
+        modifier(MacSheetBars(title: title, accessory: macAccessory(), cancel: cancel(), confirm: confirm()))
+        #else
+        let cancelButton = cancel(), confirmButton = confirm()
+        return navigationTitle(title)
+            .inlineNavigationTitle()
+            .toolbar {
+                if Cancel.self != EmptyView.self {
+                    ToolbarItem(placement: .cancellationAction) { cancelButton }
+                }
+                ToolbarItem(placement: .confirmationAction) { confirmButton }
+            }
         #endif
     }
 
@@ -221,26 +307,41 @@ enum SystemSettings {
 }
 
 #if os(macOS)
-/// `MacCentredScrollContent` for a sheet. A sheet's scroll view reports the
-/// title bar and any bottom bar as content insets that are not part of its
-/// container, so counting them in (as a page does) made every sheet look as
-/// if it scrolled: the content alone is measured against the container.
+/// A permanent scroll bar takes its width out of the page's own right margin
+/// (`sheetPagePadding`), so the cards stay on the lines of the sheet's title and
+/// buttons, and keep their width whether or not the sheet scrolls.
 private struct MacSheetScrollMargins: ViewModifier {
     @ObservedObject private var scroller = MacScrollerWidth.shared
     @State private var scrolls = false
 
     func body(content: Content) -> some View {
-        if #available(macOS 15, *) {
-            content
-                .contentMargins(.leading, scrolls ? scroller.value : 0, for: .scrollContent)
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    geometry.contentSize.height > geometry.containerSize.height + 1
-                } action: { _, value in
-                    scrolls = value
-                }
-        } else {
-            content.contentMargins(.leading, 0, for: .scrollContent)
-        }
+        content
+            .contentMargins(.leading, 0, for: .scrollContent)
+            .environment(\.macSheetScrollerWidth, scrolls ? scroller.value : 0)
+            .modifier(MacScrollOverflow(overflows: $scrolls))
+    }
+}
+
+private struct MacSheetPagePadding: ViewModifier {
+    @Environment(\.macSheetScrollerWidth) private var scrollerWidth
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, MacSheetMetrics.margin)
+            .padding(.trailing, max(0, MacSheetMetrics.margin - scrollerWidth))
+            .padding(.top, 8)
+            .padding(.bottom, MacSheetMetrics.margin)
+    }
+}
+
+private struct MacSheetScrollerWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+private extension EnvironmentValues {
+    var macSheetScrollerWidth: CGFloat {
+        get { self[MacSheetScrollerWidthKey.self] }
+        set { self[MacSheetScrollerWidthKey.self] = newValue }
     }
 }
 #endif

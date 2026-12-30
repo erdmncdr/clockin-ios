@@ -39,6 +39,10 @@ struct SessionSummaryView: View {
 
                 Button("Done") { dismiss() }
                     .buttonStyle(PrimaryActionButtonStyle(palette: palette))
+                    #if os(macOS)
+                    .keyboardShortcut(.defaultAction)
+                    .background { MacSheetEscape() }
+                    #endif
             }
             .padding(24)
         }

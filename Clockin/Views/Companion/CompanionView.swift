@@ -69,8 +69,12 @@ struct CompanionView: View {
                             VStack(spacing: 12) {
                                 Picker("Room layout", selection: Binding(get: { wardrobe.state.homeLayout }, set: { wardrobe.setHomeLayout($0) })) {
                                     ForEach(CompanionHomeLayout.allCases, id: \.self) { Text($0.title).tag($0) }
-                                }.pickerStyle(.segmented).labelsHidden()
+                                }.pickerStyle(.segmented).labelsHidden().macOptionRow("Room layout")
                                 Toggle("Room lamp", isOn: Binding(get: { wardrobe.state.homeLampOn }, set: { wardrobe.setHomeLamp($0) }))
+                                    #if os(macOS)
+                                    .toggleStyle(.switch)
+                                    #endif
+                                    .macOptionRow("Room lamp")
                             }.padding(.top, 8)
                         }
                         .macDisclosureCard(palette)
@@ -110,7 +114,7 @@ struct CompanionView: View {
                             }
                         }
                     }
-                }.padding(16)
+                }.sheetPagePadding()
             }
             .coordinateSpace(name: "companionScroll")
             #if DEBUG
@@ -119,9 +123,7 @@ struct CompanionView: View {
             #endif
             }
             .background(palette.background)
-            .navigationTitle("Companion")
-            .inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetBars(Text("Companion")) { Button("Done") { dismiss() } }
             .sheet(item: $preview) { item in
                 // A room preview with its options closed is 465pt tall; at 600 it
                 // missed fitting by 8pt and showed a scroll bar for that.
@@ -138,12 +140,14 @@ struct CompanionView: View {
         #if DEBUG
         // Review fixture: `--companion-category <id>` opens a category,
         // `--companion-preview <item id>` an item and `--room-editor` the room editor.
-        .onAppear {
+        .task {
             let args = ProcessInfo.processInfo.arguments
             func value(_ flag: String) -> String? {
                 args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
             }
             if let id = value("--companion-category") { category = WardrobeCategory(rawValue: id) }
+            // Once this sheet is up, as a click would.
+            try? await Task.sleep(for: .seconds(1))
             if let id = value("--companion-preview") { preview = WardrobeCatalog.items.first { $0.id == id } }
             if args.contains("--room-editor") {
                 // A few home items, so the editor's controls have something to move.

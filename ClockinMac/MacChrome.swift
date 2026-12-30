@@ -92,15 +92,22 @@ struct MacCentredList: ViewModifier {
     }
 }
 
-private struct MacScrollOverflow: ViewModifier {
+@available(macOS 15, *)
+extension ScrollGeometry {
+    /// How much taller the content is than the room it has. The container is
+    /// already measured without the insets (a pinned header, the tab bar's
+    /// clearance, a sheet's strips); adding them made content that fits count
+    /// as scrolling.
+    var overflow: CGFloat { contentSize.height - containerSize.height }
+}
+
+/// Keeps a page's or a sheet's `scrolls` flag; always as set before macOS 15.
+struct MacScrollOverflow: ViewModifier {
     @Binding var overflows: Bool
 
     func body(content: Content) -> some View {
         if #available(macOS 15, *) {
-            content.onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
-                    > geometry.containerSize.height + 1
-            } action: { _, value in
+            content.onScrollGeometryChange(for: Bool.self) { $0.overflow > 1 } action: { _, value in
                 overflows = value
             }
         } else {
