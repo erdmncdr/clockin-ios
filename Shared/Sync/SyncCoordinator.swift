@@ -17,6 +17,17 @@ final class SyncCoordinator: ObservableObject {
         return (value as? String)?.uppercased() == "YES"
     }
 
+    /// A Debug launch with review-fixture or `-Clockin.*` arguments never syncs. Launch
+    /// arguments read as preferences, so a syncing fixture launch stored them and queued
+    /// them for iCloud (the development database, but still not what a screenshot should do).
+    nonisolated static let isReviewLaunch: Bool = {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.dropFirst().contains { $0.hasPrefix("--") || $0.hasPrefix("-Clockin.") }
+        #else
+        return false
+        #endif
+    }()
+
     /// The build carries the iCloud entitlement; the Settings section only shows then.
     var isSupported: Bool { supportsSync() }
     var isEnabled: Bool {
@@ -58,6 +69,7 @@ final class SyncCoordinator: ObservableObject {
     init(defaults: UserDefaults = .standard,
          supportsSync: @escaping @MainActor () -> Bool = {
              Bundle.main.bundleURL.pathExtension != "appex"
+                 && !SyncCoordinator.isReviewLaunch
                  && SyncCoordinator.capabilityValue(Bundle.main.object(forInfoDictionaryKey: capabilityKey))
                  && CloudSyncCapability.isEntitled
          },
