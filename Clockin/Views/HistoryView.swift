@@ -42,6 +42,8 @@ struct HistoryView: View {
                             .fixedSize()
                             .hapticFeedback(.selection, trigger: pageAnchor)
                     }
+                    // As tall with All's bare title as with the arrows of the other ranges.
+                    .frame(minHeight: 32)
                     #else
                     rangePicker
                     periodHeader(period)
@@ -182,6 +184,12 @@ struct HistoryView: View {
             now = .now
             #if DEBUG && os(macOS)
             if MacReviewFixture.has("--expand-days") { expandedDays = Set(days.prefix(3).map(\.day)) }
+            // `--history-back N` opens the page N periods before the current one.
+            if let back = MacReviewFixture.value("--history-back").flatMap({ Int($0) }) {
+                var earlier = period
+                for _ in 0..<back { earlier = earlier.paged(by: -1, now: now) }
+                pageAnchor = earlier.anchor
+            }
             #endif
         }
         .onReceive(refresh) { now = $0 }
@@ -246,7 +254,8 @@ struct HistoryView: View {
                 #if os(macOS)
                 .monospacedDigit()
                 // Steady arrows while paging through months of different lengths.
-                .frame(minWidth: 140)
+                // All has no arrows: its title ends on the card's edge.
+                .frame(minWidth: range == .all ? nil : 140)
                 #else
                 .frame(maxWidth: .infinity)
                 #endif

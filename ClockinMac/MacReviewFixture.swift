@@ -12,6 +12,10 @@ import SwiftUI
 /// `-Clockin.PinnedMode Money|Compact|Goal|All|Total`.
 /// `--desk-window` shows desk mode in a window instead of full screen; add `--desk-summary` for its summary.
 /// `--expand-days` opens History's days. `--scroll-bottom` starts at the end of a page.
+/// `--sample-days N` makes the sample history N days long instead of 75.
+/// `--history-back N` opens History N pages back. `--expand-rates` opens its full list of month rates.
+/// `--month-rates-window` shows the month-rate block's states on invented rates.
+/// `--heatmap-select N` selects the day N days ago in Reports' heatmap.
 @MainActor
 enum MacReviewFixture {
     static func value(_ flag: String) -> String? {
@@ -73,6 +77,7 @@ enum MacReviewFixture {
                         size: NSSize(width: 1280, height: 760), titled: true)
             }
         }
+        presentMonthRates()
         guard has("--panel-window"), panelWindow == nil else { return }
         let panel = MenuBarPanelView(actions: MenuBarPanelActions(openApp: {}, close: {}, checkForUpdates: {}, quit: {}),
                                      previewSolidBackground: true)
@@ -97,7 +102,7 @@ enum MacReviewFixture {
         var data = ClockinData()
         data.hourlyRate = 25
         if state != "empty" {
-            for back in 0..<75 {
+            for back in 0..<(value("--sample-days").flatMap { Int($0) } ?? 75) {
                 guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
                 let weekday = calendar.component(.weekday, from: day)
                 guard weekday != 1, weekday != 7 || back % 3 == 0 else { continue }
@@ -125,6 +130,71 @@ enum MacReviewFixture {
         guard end < now else { return }
         data.sessions.append(WorkSession(id: UUID(), start: start, end: end, duration: hours * 3600,
                                          note: "", hourlyRate: 25, source: imported ? "Timecard" : "Clockin"))
+    }
+}
+
+// MARK: Month rates
+
+extension MacReviewFixture {
+    private static var monthRatesShown = false
+
+    /// The states History's month rates cannot reach on the sample data.
+    fileprivate static func presentMonthRates() {
+        guard has("--month-rates-window"), !monthRatesShown else { return }
+        monthRatesShown = true
+        present(MonthRatesReview(), size: NSSize(width: 1320, height: 860), titled: true)
+    }
+}
+
+private struct MonthRatesReview: View {
+    @AppStorage("Clockin.Theme") private var themeRaw = ClockinThemeChoice.carbon.rawValue
+    @AppStorage(ClockinFontChoice.preferenceKey) private var fontRaw = ClockinFontChoice.system.rawValue
+
+    /// The 10th: this month's 15th is still ahead.
+    private static let now = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 10, hour: 12)) ?? .now
+
+    private static func months(_ count: Int, missing: Set<Int> = []) -> [EarningsMonthBar] {
+        let first = Calendar.current.dateInterval(of: .month, for: now)?.start ?? now
+        return (0..<count).reversed().compactMap { back in
+            guard let day = Calendar.current.date(byAdding: .month, value: -back, to: first) else { return nil }
+            let rate = missing.contains(back) ? nil : 51.5 - Double(back) * 0.6173 + (back % 3 == 0 ? 0 : 0.0002)
+            return EarningsMonthBar(day: day, duration: 3600, earned: 100, converted: rate.map { $0 * 100 }, rate: rate)
+        }
+    }
+
+    private var states: [(String, [EarningsMonthBar])] {
+        [("One month, before its 15th", Self.months(1)),
+         ("One settled month", Array(Self.months(2).prefix(1))),
+         ("A week across two months", Self.months(2)),
+         ("Three months", Self.months(3)),
+         ("Five months, one without a rate", Self.months(5, missing: [2])),
+         ("Six months", Self.months(6)),
+         ("Fourteen months", Self.months(14)),
+         ("No rates at all (shows nothing)", Self.months(3, missing: [0, 1, 2]))]
+    }
+
+    var body: some View {
+        let palette = ClockinThemeChoice.selected(themeRaw).palette(font: .selected(fontRaw))
+        ScrollView {
+            // Two columns: each card is about as wide as History's at the smallest window.
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 20, alignment: .top), GridItem(.flexible(), alignment: .top)],
+                      alignment: .leading, spacing: 16) {
+                ForEach(states, id: \.0) { state in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(verbatim: state.0).font(.caption).foregroundStyle(.secondary)
+                        MonthRatesView(months: state.1, now: Self.now)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16).card(palette)
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .background(palette.background)
+        .environment(\.palette, palette)
+        .preferredColorScheme(palette.colorScheme)
+        .fontDesign(palette.fontDesign)
+        .tint(palette.accent)
     }
 }
 

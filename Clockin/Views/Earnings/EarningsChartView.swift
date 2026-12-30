@@ -113,7 +113,9 @@ struct EarningsChartView: View {
             .accessibilityHint("Use Left and Right arrow keys to change period.")
             #endif
             if !snapshot.points.isEmpty {
+                #if os(iOS)
                 if converting { MonthRatesView(months: months) }
+                #endif
                 if range == .sixMonths, let bar = selectedMonth {
                     Text("\(bar.day.formatted(.dateTime.locale(AppLanguage.formatLocale).month(.wide).year())) · \(DurationText.compact(bar.duration)) · \(money(HistoryAmount(earned: bar.earned, converted: bar.converted)))")
                         .font(.caption).monospacedDigit()
@@ -137,6 +139,11 @@ struct EarningsChartView: View {
                     #endif
                 }
                 if range != .month { averages }
+                #if os(macOS)
+                // After the inspected day and the averages: a clicked day reads
+                // right under the chart, and the rates sit with the fine print.
+                if converting { MonthRatesView(months: months) }
+                #endif
                 Text("Overnight sessions count toward their start date. Active work updates every minute.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
@@ -168,7 +175,9 @@ struct EarningsChartView: View {
     private static let chartTitleAlignment = VerticalAlignment.center
     // As tall as the chart, so paging past an empty period does not move the page.
     private static let emptyHeight: CGFloat = 190
+    private static let macAxisLabels = true
     #else
+    private static let macAxisLabels = false
     private static let averageColumns = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
     private static let chartTitleAlignment = VerticalAlignment.top
     private static let emptyHeight: CGFloat = 100
@@ -264,6 +273,18 @@ struct EarningsChartView: View {
                 AxisMarks(values: .automatic(desiredCount: 6)) { _ in
                     AxisGridLine()
                     AxisValueLabel(format: .dateTime.month(.abbreviated))
+                }
+            } else if Self.macAxisLabels, range == .week {
+                // A week is seven bars wide; each one gets its date.
+                AxisMarks(values: .stride(by: .day)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                }
+            } else if Self.macAxisLabels, range == .all, chartInterval.duration > 366 * 86_400 {
+                // Over a year of history shows the same month twice; the year tells them apart.
+                AxisMarks(values: EarningsChartAxis.dayMarks(in: chartInterval)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated).year(.twoDigits))
                 }
             } else {
                 AxisMarks(values: EarningsChartAxis.dayMarks(in: chartInterval)) { _ in

@@ -19,11 +19,15 @@ struct GoalsPaceView: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        // On the Mac the switch above already names the page, and
+                        // Reports and Badges open straight on their cards.
+                        #if os(iOS)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Goals & Pace").font(.title2.bold())
                             Text("Your targets, workweek and month-end outlook.")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
+                        #endif
                         summary(plan)
                         todaySummary(plan, now: context.date)
                         settings.id("plan-settings")

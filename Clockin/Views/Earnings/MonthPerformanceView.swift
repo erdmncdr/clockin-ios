@@ -16,11 +16,23 @@ struct MonthPerformanceView: View {
             Text(performance.isCurrent ? "THIS MONTH SO FAR" : "MONTH SUMMARY")
                 .font(.caption2.weight(.bold)).tracking(CardLabel.tracking).foregroundStyle(.secondary)
             metric("Worked", DurationText.compact(performance.duration))
+            #if os(macOS)
+            // The other currency sits under the amount it restates, not under the label.
+            VStack(alignment: .trailing, spacing: 3) {
+                metric("Earned", money(performance.money))
+                if currencyCode == "USD", let converted = performance.money.converted {
+                    Text((showTRY ? performance.earned : converted).money(code: showTRY ? "USD" : "TRY"))
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                }
+            }
+            #else
             metric("Earned", money(performance.money))
             if currencyCode == "USD", let converted = performance.money.converted {
                 Text((showTRY ? performance.earned : converted).money(code: showTRY ? "USD" : "TRY"))
                     .font(.caption).foregroundStyle(.secondary)
             }
+            #endif
             metric("Worked days", "\(performance.workedDays)")
             metric("Per worked day", DurationText.compact(performance.averageDuration))
             metric("Earnings / worked day", money(performance.money.divided(by: Double(max(1, performance.workedDays)))))
