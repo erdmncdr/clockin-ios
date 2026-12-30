@@ -20,6 +20,9 @@ struct CompanionHomePreview: View {
     @State private var purchased = false
     @State private var visible = false
     @State private var sceneVisible = false
+    /// Mac: the sheet is as tall as the item it shows.
+    @State private var contentHeight: CGFloat = 340
+    @State private var showsSceneOptions = false
     #if os(macOS)
     @State private var visibilityDelivery = MacDeferredValue<Bool>()
     #endif
@@ -81,7 +84,7 @@ struct CompanionHomePreview: View {
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                         if item.isHomeItem && !purchased {
-                            DisclosureGroup("Scene options") { sceneOptions.padding(.top, 12) }
+                            DisclosureGroup("Scene options", isExpanded: $showsSceneOptions) { sceneOptions.padding(.top, 12) }
                                 .macDisclosureCard(palette)
                         }
                         // A price the button already shows is not repeated here.
@@ -93,47 +96,60 @@ struct CompanionHomePreview: View {
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                         }
-                    }.padding(20)
+                    }
+                    #if os(macOS)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .sheetPagePadding()
+                    #else
+                    .padding(20)
+                    #endif
+                    .macMeasuredHeight($contentHeight)
                 }.coordinateSpace(name: "itemPreview")
             }
+            #if os(iOS)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 10) {
                     if !purchased {
                         Text("Balance: \(wardrobe.balance.formatted(.number.locale(AppLanguage.formatLocale))) coins")
                             .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                     }
-                    Button(actionTitle) {
-                        if purchased { dismiss() } else { choose() }
-                    }
-                    .buttonStyle(PrimaryActionButtonStyle(palette: palette))
-                    .disabled(!purchased && !canChoose)
-                    .accessibilityIdentifier("companion.purchase.action")
-                    if !purchased && wardrobe.selected(item) && item.slot != .room && item.id != "classic" {
-                        Button(item.isHomeItem ? "Remove from room" : (item.slot == .colorway ? "Use classic color" : "Take off")) {
-                            wardrobe.clear(item.slot)
-                            Haptics.play(.companionReaction)
-                            dismiss()
-                        }
-                        .font(.subheadline).frame(minHeight: 44)
-                        .accessibilityIdentifier("companion.item.remove")
-                    }
+                    actionButton.buttonStyle(PrimaryActionButtonStyle(palette: palette))
+                    if canRemove { removeButton.font(.subheadline).frame(minHeight: 44) }
                 }
-                #if os(macOS)
-                // On the same margins as the preview above it.
-                .padding(.horizontal, 20).padding(.vertical, 16)
-                #else
                 .padding(16)
-                #endif
                 .background(palette.background)
             }
             .background(palette.background)
             .navigationTitle(item.name).inlineNavigationTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(purchased ? "Close" : "Cancel") { dismiss() } } }
+            #else
+            .background(palette.background)
+            .sheetBars(Text(item.name), macAccessory: {
+                if canRemove {
+                    removeButton
+                } else if !purchased {
+                    Text("Balance: \(wardrobe.balance.formatted(.number.locale(AppLanguage.formatLocale))) coins")
+                        .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }, cancel: {
+                if purchased { MacSheetEscape() } else { Button("Cancel") { dismiss() } }
+            }, confirm: {
+                actionButton
+            })
+            #endif
             .alert("Not enough coins", isPresented: $purchaseError) { Button("OK", role: .cancel) {} }
         }
-        .macSheetScrollMargins()
+        .macSheetFitting(width: 480, contentHeight: contentHeight)
         .tint(palette.accent).fontDesign(palette.fontDesign).preferredColorScheme(palette.colorScheme)
         .onAppear { visible = true }
+        #if DEBUG
+        // Review fixture: `--companion-scene-options` opens them a second after the sheet.
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("--companion-scene-options") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            showsSceneOptions = true
+        }
+        #endif
         #if os(macOS)
         .onDisappear {
             if visible { visible = false }
@@ -144,21 +160,47 @@ struct CompanionHomePreview: View {
         #endif
     }
 
+    private var actionButton: some View {
+        Button(actionTitle) {
+            if purchased { dismiss() } else { choose() }
+        }
+        .disabled(!purchased && !canChoose)
+        .accessibilityIdentifier("companion.purchase.action")
+    }
+
+    private var canRemove: Bool {
+        !purchased && wardrobe.selected(item) && item.slot != .room && item.id != "classic"
+    }
+
+    private var removeButton: some View {
+        Button(item.isHomeItem ? "Remove from room" : (item.slot == .colorway ? "Use classic color" : "Take off")) {
+            wardrobe.clear(item.slot)
+            Haptics.play(.companionReaction)
+            dismiss()
+        }
+        .accessibilityIdentifier("companion.item.remove")
+    }
+
     private var sceneOptions: some View {
         VStack(spacing: 16) {
             Picker("Room layout", selection: $layout) {
                 ForEach(CompanionHomeLayout.allCases, id: \.self) { Text($0.title).tag($0) }
-            }.pickerStyle(.segmented).labelsHidden()
+            }.pickerStyle(.segmented).labelsHidden().macOptionRow("Room layout")
             Picker("Window light", selection: $time) {
                 ForEach(["Now", "Day", "Evening", "Night"], id: \.self) { Text(LocalizedStringKey($0)) }
-            }.pickerStyle(.segmented).labelsHidden()
+            }.pickerStyle(.segmented).labelsHidden().macOptionRow("Window light")
             Toggle("Room lamp", isOn: $lamp)
+                #if os(macOS)
+                .toggleStyle(.switch)
+                #endif
+                .macOptionRow("Room lamp")
             Picker("Companion activity", selection: $activity) {
                 Text("Automatic").tag(Optional<CompanionHomeActivity>.none)
                 Text("Working").tag(Optional(CompanionHomeActivity.working))
                 Text("Taking a break").tag(Optional(CompanionHomeActivity.relaxing))
                 if draft.furniture["floorRight"] == "companion-bed" { Text("Resting").tag(Optional(CompanionHomeActivity.sleeping)) }
             }
+            .macOptionRow("Companion activity")
         }
     }
 

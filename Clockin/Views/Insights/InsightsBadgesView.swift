@@ -161,6 +161,8 @@ private struct InsightsBadgeDetail: View {
     @State private var reveal = 0.0
     @State private var replay = 0
     @State private var medalVisible = true
+    /// Mac: the sheet is as tall as the mission it shows.
+    @State private var contentHeight: CGFloat = 420
     var body: some View {
         NavigationStack {
             GeometryReader { viewport in
@@ -188,7 +190,13 @@ private struct InsightsBadgeDetail: View {
                                     .overlay { stage.stroke(badge.tier.tint.opacity(0.18), lineWidth: 1) }
                             }
                         Text("\(badge.tier.title) / \(badge.mission.title)")
-                            .font(.caption.weight(.semibold)).foregroundStyle(badge.tier.tint)
+                            .font(.caption.weight(.semibold))
+                            #if os(macOS)
+                            // The tier's pale metals do not read as text on a light sheet.
+                            .foregroundStyle(palette.colorScheme == .light ? AnyShapeStyle(.secondary) : AnyShapeStyle(badge.tier.tint))
+                            #else
+                            .foregroundStyle(badge.tier.tint)
+                            #endif
                         Text(badge.title).font(.title2.bold()).multilineTextAlignment(.center)
                         Text(badge.requirement).multilineTextAlignment(.center)
                         Text(badge.progress).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
@@ -204,14 +212,21 @@ private struct InsightsBadgeDetail: View {
                         } else if ["streak","weekstreak","monthstreak"].contains(badge.id) {
                             Text("Locks again when your current streak ends.").font(.caption2).foregroundStyle(.secondary)
                         }
-                    }.padding(20)
+                    }
+                    #if os(macOS)
+                    .frame(maxWidth: .infinity)
+                    .sheetPagePadding()
+                    #else
+                    .padding(20)
+                    #endif
+                    .macMeasuredHeight($contentHeight)
                 }
                 .coordinateSpace(name: "medalDetailViewport")
             }
-            .background(palette.background).navigationTitle("Mission").inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done") { dismiss() } } }
+            .background(palette.background)
+            .sheetBars(Text("Mission")) { Button("Done") { dismiss() } }
         }
-        .macSheetScrollMargins()
+        .macSheetFitting(width: 480, contentHeight: contentHeight)
         .tint(badge.tier.tint).fontDesign(palette.fontDesign).presentationDetents([.large])
         .task(id:replay) {
             var reset = Transaction()

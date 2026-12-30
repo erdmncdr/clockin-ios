@@ -37,13 +37,14 @@ struct PrivacyPolicyBrowser: View {
     @State private var failed = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Privacy policy").font(.headline)
+        VStack(alignment: .leading, spacing: 12) {
             if failed { Text("Could not open the browser. Please try again.") }
             Button("Open in browser", action: openPolicy)
-            Button("Done") { dismiss() }
         }
-        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .sheetPagePadding()
+        .sheetBars(Text("Privacy policy")) { Button("Done") { dismiss() } }
+        .macPreferredSheetSize(width: 440, height: 200)
         .task {
             guard !attempted else { return }
             attempted = true

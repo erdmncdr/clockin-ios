@@ -11,6 +11,7 @@ import SwiftUI
 /// `--pinned-window` shows the pinned timer the same way; pick the layout with
 /// `-Clockin.PinnedMode Money|Compact|Goal|All|Total`.
 /// `--desk-window` shows desk mode in a window instead of full screen; add `--desk-summary` for its summary.
+/// `--press-key return|escape` sends that key to the front sheet four seconds after launch.
 /// `--expand-days` opens History's days. `--scroll-bottom` starts at the end of a page.
 /// `--sample-days N` makes the sample history N days long instead of 75.
 /// `--history-back N` opens History N pages back. `--expand-rates` opens its full list of month rates.
@@ -67,6 +68,9 @@ enum MacReviewFixture {
                 }
             }
         }
+        if let name = value("--press-key") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { press(name) }
+        }
         if extraWindows.isEmpty, let store {
             if has("--pinned-window") {
                 let mode = UserDefaults.standard.string(forKey: "Clockin.PinnedMode") ?? "Money"
@@ -93,6 +97,31 @@ enum MacReviewFixture {
         window.contentView = NSHostingView(rootView: panel)
         window.orderFrontRegardless()
         panelWindow = window
+    }
+
+    /// Prints which sheets are open before and after, so a check needs no pictures.
+    private static func press(_ name: String) {
+        func sheets() -> [NSWindow] {
+            var chain: [NSWindow] = []
+            var next = NSApp.windows.first { $0.sheetParent == nil && $0.attachedSheet != nil }?.attachedSheet
+            while let sheet = next { chain.append(sheet); next = sheet.attachedSheet }
+            return chain
+        }
+        func report(_ moment: String) {
+            fputs("KEY \(name) \(moment): \(sheets().map { NSStringFromSize($0.frame.size) })\n", stderr)
+        }
+        report("before")
+        guard let front = sheets().last else { return }
+        let characters = name == "escape" ? "\u{1b}" : "\r"
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [],
+                                               timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: front.windowNumber, context: nil,
+                                               characters: characters, charactersIgnoringModifiers: characters,
+                                               isARepeat: false, keyCode: name == "escape" ? 53 : 36) else { return }
+            front.sendEvent(event)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { report("after") }
     }
 
     private static func makeStore(_ state: String) -> ClockStore {

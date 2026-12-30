@@ -24,9 +24,11 @@ struct SecondaryActionButtonStyle: ButtonStyle {
 }
 
 struct DangerActionButtonStyle: ButtonStyle {
+    static let fill = Color(red: 0.89, green: 0.29, blue: 0.27)
+
     func makeBody(configuration: Configuration) -> some View {
         // Clock out stays solid red, as the owner asked: it must not be missed.
-        MacActionButtonBody(configuration: configuration, foreground: .white, fill: Color(red: 0.89, green: 0.29, blue: 0.27))
+        MacActionButtonBody(configuration: configuration, foreground: .white, fill: Self.fill)
     }
 }
 

@@ -48,13 +48,12 @@ struct LevelBadgeGallery: View {
                     }
                     Text("Eternal is the final design. Your level keeps growing beyond 600.")
                         .font(.footnote).foregroundStyle(.secondary)
-                }.padding(16)
+                }.sheetPagePadding()
             }
             .coordinateSpace(name: "rankGallery")
             }
             .background(palette.background)
-            .navigationTitle("Level badges").inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetBars(Text("Level badges")) { Button("Done") { dismiss() } }
         }
         .environment(\.clockinContentActive, true)
         .macSheetScrollMargins()

@@ -62,8 +62,43 @@ struct SyncFirstMergeView: View {
             content
             #endif
         } else {
+            #if os(macOS)
+            NavigationStack {
+                content
+                    .scrollContentBackground(.hidden)
+                    .sheetBars(Text("Merge with iCloud"), cancel: {
+                        Button("Not now", role: .cancel, action: postpone).disabled(merging)
+                    }, confirm: {
+                        Button("Merge", action: merge).disabled(merging || sync.pendingFirstMerge == nil)
+                    })
+            }
+            #else
             NavigationStack { content }
+            #endif
         }
+    }
+
+    private func merge() {
+        merging = true
+        Task {
+            await sync.approveFirstMerge()
+            merging = false
+            if sync.pendingFirstMerge == nil { dismiss() }
+        }
+    }
+
+    private func postpone() {
+        sync.postponeFirstMerge()
+        dismiss()
+    }
+
+    /// The Mac sheet has both choices in its button strip.
+    private var showsChoicesInPage: Bool {
+        #if os(macOS)
+        embedded
+        #else
+        true
+        #endif
     }
 
     private var content: some View {
@@ -79,33 +114,27 @@ struct SyncFirstMergeView: View {
                     } footer: {
                         Text("Entries recorded on both devices are kept once. A copy of this device's data is saved before anything changes, and nothing is merged until you choose Merge.")
                     }
-                    Section {
-                        Button {
-                            merging = true
-                            Task {
-                                await sync.approveFirstMerge()
-                                merging = false
-                                if sync.pendingFirstMerge == nil { dismiss() }
+                    if showsChoicesInPage {
+                        Section {
+                            Button(action: merge) {
+                                HStack {
+                                    Text("Merge")
+                                    if merging { Spacer(); ProgressView().controlSize(.small) }
+                                }
                             }
-                        } label: {
-                            HStack {
-                                Text("Merge")
-                                if merging { Spacer(); ProgressView().controlSize(.small) }
-                            }
+                            .disabled(merging)
+                            Button("Not now", role: .cancel, action: postpone)
+                                .disabled(merging)
                         }
-                        .disabled(merging)
-                        Button("Not now", role: .cancel) {
-                            sync.postponeFirstMerge()
-                            dismiss()
-                        }
-                        .disabled(merging)
                     }
                 } else {
                     Text("There is nothing to merge.")
                 }
             }
+            #if os(iOS)
             .navigationTitle("Merge with iCloud")
             .inlineNavigationTitle()
+            #endif
             .tint(palette.accent)
             .interactiveDismissDisabled(merging)
     }

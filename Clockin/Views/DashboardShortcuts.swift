@@ -49,7 +49,11 @@ struct DashboardPinOptions: View {
             } footer: {
                 Text("Keep your everyday controls on Today. Pinning does not turn a feature on or start playback.")
             }
-        }.navigationTitle("Customize Today").inlineNavigationTitle()
+        }
+        // The Mac shows it in a sheet or a Settings page, each with its own title.
+        #if os(iOS)
+        .navigationTitle("Customize Today").inlineNavigationTitle()
+        #endif
     }
 }
 
@@ -71,7 +75,10 @@ struct DashboardCustomizationView: View {
     var body: some View {
         NavigationStack {
             DashboardPinOptions()
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                #if os(macOS)
+                .scrollContentBackground(.hidden)
+                #endif
+                .sheetBars(Text("Customize Today")) { Button("Done") { dismiss() } }
         }
     }
 }
@@ -90,8 +97,7 @@ struct DashboardShortcutSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(palette.background)
-            .navigationTitle(feature.title).inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetBars(Text(feature.title)) { Button("Done") { dismiss() } }
         }
     }
 }

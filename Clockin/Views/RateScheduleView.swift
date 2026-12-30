@@ -74,24 +74,20 @@ struct RateScheduleView: View {
             .insetGroupedList()
             .scrollContentBackground(.hidden)
             .background(palette.background)
-            .navigationTitle("Rate schedule")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
+            .sheetBars(Text("Rate schedule")) { Button("Done") { dismiss() } }
             .celebrationBlocked(by: editor != nil || pendingDelete != nil)
             .sheet(item: $editor) { destination in
                 RatePeriodEditor(editing: destination.rule)
                     // Ic ice sheet ayri bir sunum; renk semasi kendiliginden gecmiyor.
                     .preferredColorScheme(palette.colorScheme)
-                    .macSheetFrame(width: 440, height: 300)
+                    .macSheetFrame(width: 440, height: 368)
             }
             #if DEBUG
             // Review fixture: `--rate-editor` opens the editor for a new period.
             .task {
                 if ProcessInfo.processInfo.arguments.contains("--rate-editor") {
+                    // Once this sheet is up, as a click would.
+                    try? await Task.sleep(for: .seconds(1))
                     editor = RateEditorDestination(rule: nil)
                 }
             }
@@ -224,18 +220,14 @@ private struct RatePeriodEditor: View {
             .scrollDismissesKeyboard(.interactively)
             .scrollContentBackground(.hidden)
             .background(palette.background)
-            .navigationTitle(editing == nil ? "Add rate period" : "Edit rate period")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(editing == nil ? "Add" : "Save", action: save)
-                        .disabled(parsedRate == nil)
-                }
-            }
+            .sheetBars(Text(editing == nil ? "Add rate period" : "Edit rate period"), cancel: {
+                Button("Cancel") { dismiss() }
+            }, confirm: {
+                Button(editing == nil ? "Add" : "Save", action: save)
+                    .disabled(parsedRate == nil)
+            })
         }
+        .macPreferredSheetSize(width: 440, height: hasEndDate ? 408 : 368)
     }
 
     private func save() {

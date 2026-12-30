@@ -70,21 +70,17 @@ struct RoomEditorView: View {
                 #endif
             }
             .background(palette.background)
-            .navigationTitle("Edit room").inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement:.cancellationAction) {
-                    Button("Cancel") { dismiss() }.accessibilityIdentifier("room.editor.cancel")
-                }
-                ToolbarItem(placement:.confirmationAction) {
-                    Button("Save") {
-                        wardrobe.setRoomArrangement(draft,room:original.room)
-                        dismiss()
-                    }.disabled(!loaded || isDragging || !changed).accessibilityIdentifier("room.editor.save")
-                }
-            }
+            .sheetBars(Text("Edit room"), cancel: {
+                Button("Cancel") { dismiss() }.accessibilityIdentifier("room.editor.cancel")
+            }, confirm: {
+                Button("Save") {
+                    wardrobe.setRoomArrangement(draft,room:original.room)
+                    dismiss()
+                }.disabled(!loaded || isDragging || !changed).accessibilityIdentifier("room.editor.save")
+            })
             .interactiveDismissDisabled(changed)
         }
-        .macPreferredSheetSize(width: 860, height: 484)
+        .macPreferredSheetSize(width: 860, height: 516)
         .macSheetScrollMargins()
         .tint(palette.accent).fontDesign(palette.fontDesign).preferredColorScheme(palette.colorScheme)
         .task {
@@ -142,7 +138,7 @@ struct RoomEditorView: View {
             }
             .frame(width:236,alignment:.leading)
         }
-        .padding(16)
+        .sheetPagePadding()
     }
     #endif
 

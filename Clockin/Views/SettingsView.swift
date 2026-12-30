@@ -884,6 +884,9 @@ private struct RateChangeDraft: Identifiable {
 private struct RateChangePrompt: View {
     @EnvironmentObject private var store: ClockStore
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+    @Environment(\.palette) private var palette
+    #endif
     let value: Double
     #if DEBUG
     /// Review fixture: `--settings-rate-prompt-date` opens the prompt with the date row showing.
@@ -921,7 +924,7 @@ private struct RateChangePrompt: View {
             HStack(spacing: 8) {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Spacer(minLength: 16)
+                Spacer(minLength: 8)
                 Button("Always") { save(from: nil) }
                 if pickingDate {
                     Button("Use this date") { save(from: day) }
@@ -929,15 +932,16 @@ private struct RateChangePrompt: View {
                     Button("Pick a date…") { pickingDate = true }
                 }
                 Button("Today") { save(from: store.rateToday) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(MacSheetButtonStyle(role: .prominent))
                     .keyboardShortcut(.defaultAction)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(MacSheetButtonStyle())
             .padding(.top, 4)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(24)
+        .padding(MacSheetMetrics.margin)
         .frame(width: 480)
+        .background(palette.background)
         .onAppear { day = store.rateToday }
     }
     #else

@@ -38,18 +38,30 @@ struct ShareLevelView: View {
                 VStack(spacing: 16) {
                     if let preview {
                         preview.resizable().scaledToFit()
+                            #if os(macOS)
+                            // Clipped before the frame, which is as wide as the sheet.
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .sharePictureShadow()
+                            .frame(maxHeight: 390)
+                            #else
                             .frame(maxHeight: 440)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
+                            .sharePictureShadow()
+                            #endif
                             .accessibilityLabel("Level up image preview")
                             .accessibilityValue(String(localized: "Level \(snapshot.level)", bundle: .app) + ", " + LevelPrestige(level: snapshot.level).name)
                     }
                     VStack(spacing: 12) {
                         Picker("Format", selection: $format.hapticSelection($selectionFeedback)) {
                             ForEach(LevelShareFormat.allCases) { Text($0.title).tag($0) }
-                        }.pickerStyle(.segmented).labelsHidden().accessibilityLabel("Format")
+                        }.pickerStyle(.segmented).labelsHidden().accessibilityLabel("Format").macOptionRow("Format")
                         Toggle("Show hours of focus", isOn: $showsHours.hapticSelection($selectionFeedback))
+                            #if os(macOS)
+                            .toggleStyle(.switch)
+                            #else
                             .font(.subheadline)
+                            #endif
+                            .macOptionRow("Show hours of focus")
                     }.padding(16).card(palette)
                     if let png, let preview {
                         ShareLink(item: png, preview: SharePreview(String(localized: "Level \(snapshot.level)", bundle: .app), image: preview)) {
@@ -67,7 +79,7 @@ struct ShareLevelView: View {
                         .buttonStyle(.bordered).controlSize(.large)
                         #else
                         Button(action: { copy(png.data) }) { Label("Copy image", systemImage: "doc.on.doc") }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(SecondaryActionButtonStyle(palette: palette))
                         #endif
                     } else {
                         Button("Retry image rendering", action: render)
@@ -75,13 +87,12 @@ struct ShareLevelView: View {
                     if let status {
                         Text(status).font(.footnote).foregroundStyle(.secondary)
                     }
-                }.padding(16)
+                }.sheetPagePadding()
             }
             .background(palette.background)
-            .navigationTitle("Share level up")
-            .inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetBars(Text("Share level up")) { Button("Done") { dismiss() } }
         }
+        .macSheetScrollMargins()
         .hapticFeedback(selectionFeedback)
         .tint(palette.accent).fontDesign(palette.fontDesign)
         .preferredColorScheme(palette.colorScheme)

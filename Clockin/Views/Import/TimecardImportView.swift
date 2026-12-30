@@ -74,32 +74,42 @@ struct TimecardImportView: View {
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(palette.background)
-            .navigationTitle(String(localized: "title.import", defaultValue: "Import timecards", bundle: .app))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    switch phase {
-                    case .source, .review:
-                        Button("Cancel") { dismiss() }
-                    case .result:
-                        EmptyView()
-                    }
+            .sheetBars(Text(String(localized: "title.import", defaultValue: "Import timecards", bundle: .app)), macAccessory: {
+                #if os(macOS)
+                if case .review = phase { changeSourceButton }
+                #endif
+            }, cancel: {
+                switch phase {
+                case .source, .review:
+                    Button("Cancel") { dismiss() }
+                case .result:
+                    #if os(macOS)
+                    MacSheetEscape()
+                    #else
+                    EmptyView()
+                    #endif
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    switch phase {
-                    case .source:
-                        Button("Review", action: reviewText)
-                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    case .review(let review):
-                        Button("Import") {
-                            requestConfirmation(review)
-                        }
+            }, confirm: {
+                switch phase {
+                case .source:
+                    Button("Review", action: reviewText)
+                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                case .review(let review):
+                    #if os(macOS)
+                    // Says how much it imports and deletes; the page does not repeat it.
+                    Button(importButtonTitle(review)) { requestConfirmation(review) }
+                        .monospacedDigit()
                         .disabled(!canImport(review))
-                    case .result:
-                        Button("Done") { dismiss() }
+                    #else
+                    Button("Import") {
+                        requestConfirmation(review)
                     }
+                    .disabled(!canImport(review))
+                    #endif
+                case .result:
+                    Button("Done") { dismiss() }
                 }
-            }
+            })
             .celebrationBlocked(by: showsFileImporter || showsDeleteConfirmation)
             .fileImporter(
                 isPresented: $showsFileImporter,
@@ -130,7 +140,7 @@ struct TimecardImportView: View {
         .hapticFeedback(.destructiveConfirmation, trigger: showsDeleteConfirmation) { _, new in new }
         // Ayarlar'dan da yeniden ice aktarma uyarisindan da ayni olcude acilir;
         // onizleme satirlari genislige ihtiyac duyar.
-        .macPreferredSheetSize(width: 620, height: isFinished ? 180 : 668)
+        .macPreferredSheetSize(width: 620, height: isFinished ? 240 : 728)
         #if DEBUG && os(macOS)
         .task { applyReviewFixture() }
         #endif
@@ -315,21 +325,17 @@ struct TimecardImportView: View {
         comparisonSection("Duplicate • skipped", items: review.duplicateItems, selectable: false)
         leftoverSections(review)
 
+        // On the Mac both stand in the button strip, always in sight.
+        #if os(iOS)
         Section {
-            #if os(macOS)
-            HStack(spacing: 10) {
-                changeSourceButton
-                importButton(review)
-            }
-            .padding(.vertical, 4)
-            #else
             importButton(review)
             changeSourceButton
-            #endif
         }
         .listRowBackground(palette.surface)
+        #endif
     }
 
+    #if os(iOS)
     private func importButton(_ review: TimecardImportReview) -> some View {
         Button(importButtonTitle(review)) {
             requestConfirmation(review)
@@ -338,13 +344,16 @@ struct TimecardImportView: View {
         .buttonPressHaptic(false)
         .disabled(!canImport(review))
     }
+    #endif
 
     private var changeSourceButton: some View {
         Button("Change source") {
             phase = .source
             errorMessage = nil
         }
+        #if os(iOS)
         .buttonStyle(SecondaryActionButtonStyle(palette: palette))
+        #endif
     }
 
     /// Dosyanin kapsadigi donemde duran, dosyada karsiligi olmayan kendi

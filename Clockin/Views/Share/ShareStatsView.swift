@@ -87,23 +87,21 @@ struct ShareStatsView: View {
                 HStack(alignment: .top, spacing: 20) {
                     picture(maxHeight: 496).frame(width: 279, height: 496)
                     VStack(spacing: 16) { options; actions }.frame(maxWidth: .infinity)
-                }.padding(20)
+                }.sheetPagePadding()
                 #else
                 VStack(spacing: 16) { picture(maxHeight: 440); options; actions }.padding(16)
                 #endif
             }
             .background(palette.background)
-            .navigationTitle("Share stats")
-            .inlineNavigationTitle()
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetBars(Text("Share stats")) { Button("Done") { dismiss() } }
         }
         #if os(macOS)
         // The sheet takes this size instead of the system's form size, so the
         // picture fits beside the choices. The height is the picture plus its
         // margins; the caller's frame follows it, so no strip of sheet
         // background shows under the page.
-        .frame(width: 680, height: 580)
-        .macPreferredSheetSize(width: 680, height: 580)
+        .frame(width: 680, height: 634)
+        .macPreferredSheetSize(width: 680, height: 634)
         .modifier(FittedSheet())
         #endif
         .hapticFeedback(selectionFeedback)
@@ -122,7 +120,7 @@ struct ShareStatsView: View {
             shown.preview.resizable().scaledToFit()
                 .frame(maxHeight: maxHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
+                .sharePictureShadow()
                 .accessibilityLabel("Stats image preview")
                 .accessibilityValue(previewDescription)
         }
@@ -168,7 +166,11 @@ struct ShareStatsView: View {
                 #endif
                 status = String(localized: "PNG copied to clipboard.", bundle: .app)
             } label: { Label("Copy image", systemImage: "doc.on.doc") }
+            #if os(macOS)
+            .buttonStyle(SecondaryActionButtonStyle(palette: palette))
+            #else
             .buttonStyle(.bordered)
+            #endif
         } else {
             Button("Retry image rendering", action: render)
         }

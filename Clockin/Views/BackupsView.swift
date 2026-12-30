@@ -41,13 +41,6 @@ struct BackupsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(palette.background)
-            .navigationTitle("Automatic backups")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
             .safeAreaInset(edge: .bottom) {
                 if let message {
                     Label(message, systemImage: restored ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
@@ -60,6 +53,7 @@ struct BackupsView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .sheetBars(Text("Automatic backups")) { Button("Done") { dismiss() } }
             .animation(.smooth(duration: 0.3), value: message)
             .hapticFeedback(.destructiveConfirmation, trigger: pending?.id) { _, new in new != nil }
             .task { await reload() }

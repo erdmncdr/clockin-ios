@@ -95,25 +95,20 @@ struct ManualStartView: View {
             .scrollContentBackground(.hidden)
             .background(palette.background)
             // Short title of its own: the long label only fits as a button.
-            .navigationTitle(String(localized: "title.startEarlier", defaultValue: "Start earlier", bundle: .app))
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+            .sheetBars(Text(String(localized: "title.startEarlier", defaultValue: "Start earlier", bundle: .app)), cancel: {
+                Button("Cancel") { dismiss() }
+            }, confirm: {
+                Button("Start") {
+                    guard elapsed > 0, store.running == nil else { return }
+                    store.clockIn(elapsed: elapsed, note: note)
+                    dismiss()
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Start") {
-                        guard elapsed > 0, store.running == nil else { return }
-                        store.clockIn(elapsed: elapsed, note: note)
-                        dismiss()
-                    }
-                    .disabled(elapsed <= 0 || store.running != nil)
-                }
-            }
+                .disabled(elapsed <= 0 || store.running != nil)
+            })
         }
         .tint(palette.accent)
         .fontDesign(palette.fontDesign)
         .preferredColorScheme(palette.colorScheme)
-        .macPreferredSheetSize(width: 480, height: 488)
+        .macPreferredSheetSize(width: 480, height: 548)
     }
 }
