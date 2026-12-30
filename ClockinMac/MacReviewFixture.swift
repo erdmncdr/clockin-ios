@@ -1,8 +1,10 @@
 #if DEBUG
 import SwiftUI
 
-/// Review fixtures for the main window. Everything lives in a throwaway store in
-/// the temporary folder; the stored data and preferences are not read or written.
+/// Review fixtures for the main window. Sessions live in a throwaway store in the
+/// temporary folder. `-Clockin.*` launch arguments read as preferences for that
+/// process, so iCloud sync never starts on such a launch (`SyncCoordinator.isReviewLaunch`);
+/// it used to store them and queue them for the development database.
 ///
 /// `--sample-data idle|running|paused|empty` fills the screens with invented sessions.
 /// `--progress-section goals|reports|badges` opens a part of Progress.
