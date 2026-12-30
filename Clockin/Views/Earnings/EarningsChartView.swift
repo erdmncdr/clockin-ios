@@ -175,9 +175,9 @@ struct EarningsChartView: View {
     private static let chartTitleAlignment = VerticalAlignment.center
     // As tall as the chart, so paging past an empty period does not move the page.
     private static let emptyHeight: CGFloat = 190
-    private static let labelsEveryWeekday = true
+    private static let macAxisLabels = true
     #else
-    private static let labelsEveryWeekday = false
+    private static let macAxisLabels = false
     private static let averageColumns = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
     private static let chartTitleAlignment = VerticalAlignment.top
     private static let emptyHeight: CGFloat = 100
@@ -274,11 +274,17 @@ struct EarningsChartView: View {
                     AxisGridLine()
                     AxisValueLabel(format: .dateTime.month(.abbreviated))
                 }
-            } else if Self.labelsEveryWeekday, range == .week {
+            } else if Self.macAxisLabels, range == .week {
                 // A week is seven bars wide; each one gets its date.
                 AxisMarks(values: .stride(by: .day)) { _ in
                     AxisGridLine()
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                }
+            } else if Self.macAxisLabels, range == .all, chartInterval.duration > 366 * 86_400 {
+                // Over a year of history shows the same month twice; the year tells them apart.
+                AxisMarks(values: EarningsChartAxis.dayMarks(in: chartInterval)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated).year(.twoDigits))
                 }
             } else {
                 AxisMarks(values: EarningsChartAxis.dayMarks(in: chartInterval)) { _ in
